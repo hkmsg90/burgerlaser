@@ -196,7 +196,7 @@ export default function CustomerAuthForm({
               id="ca-postal"
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
-              placeholder="예: 12973"
+              placeholder="예: 05510"
               autoComplete="postal-code"
               className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
             />
@@ -212,7 +212,7 @@ export default function CustomerAuthForm({
               id="ca-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="예: 경기도 하남시 덕풍공원로 38"
+              placeholder="예: 올림픽로 333"
               autoComplete="street-address"
               className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
             />
@@ -228,7 +228,7 @@ export default function CustomerAuthForm({
               id="ca-address-detail"
               value={addressDetail}
               onChange={(e) => setAddressDetail(e.target.value)}
-              placeholder="예: 103동 802호"
+              placeholder="예: 101동 101호"
               className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
             />
           </div>
@@ -246,7 +246,7 @@ export default function CustomerAuthForm({
           </label>
           <p className="text-xs leading-relaxed text-[var(--dim)]">
             여기에 등록한 이름·연락처·주소는 의뢰 요청문에 자동으로 들어가고,
-            작업이 끝나면 등록 주소로 우체국 방문택배를 보내 드려요.
+            작업이 끝나면 등록 주소로 우체국 택배를 보내 드려요.
           </p>
         </>
       )}

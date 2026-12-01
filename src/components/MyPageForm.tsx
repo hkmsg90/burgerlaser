@@ -1,5 +1,5 @@
 // 내 정보: 가입 정보 열람·수정(개인정보 열람·정정권)과 회원 탈퇴(삭제권).
-// 등록 주소는 의뢰 요청문에 들어가고, 작업 후 우체국 방문택배 발송에 쓰인다.
+// 등록 주소는 의뢰 요청문에 들어가고, 작업 후 우체국 택배 발송에 쓰인다.
 "use client";
 
 import { useState } from "react";
@@ -178,7 +178,7 @@ export default function MyPageForm({ customer }: { customer: Customer }) {
           </div>
           <p className="text-xs leading-relaxed text-[var(--dim)]">
             여기에 등록한 이름·연락처·주소는 의뢰 요청문에 자동으로 들어가고,
-            작업 후 우체국 방문택배 발송에 쓰입니다.{" "}
+            작업 후 우체국 택배 발송에 쓰입니다.{" "}
             <Link href="/privacy" className="font-semibold text-[var(--accent)] underline">
               개인정보처리방침
             </Link>

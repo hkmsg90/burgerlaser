@@ -26,7 +26,7 @@ export default async function LoginPage({
         </h1>
         <p className="mb-5 text-sm leading-relaxed text-[var(--dim)]">
           로그인하면 의뢰 요청문에 이름·연락처·받을 주소가 자동으로 들어가고,
-          작업이 끝나면 등록 주소로 우체국 방문택배를 보내 드려요. 회원이
+          작업이 끝나면 등록 주소로 우체국 택배를 보내 드려요. 회원이
           아니어도 포트폴리오 확인과 카카오톡 의뢰는 그대로 할 수 있어요.
         </p>
         <Suspense>
