@@ -5,12 +5,20 @@ import { getMasterSession } from "@/lib/auth";
 import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
 import {
   db,
-  deletePhoto,
+  deletePhotos,
+  rowPhotos,
   storePhoto,
+  storePhotos,
   toProductOut,
   type ProductRow,
 } from "@/lib/products";
-import { imageInputSchema, markingSchema, productStatusSchema } from "@/lib/types";
+import {
+  MAX_PHOTOS_PER_PRODUCT,
+  imageInputSchema,
+  markingSchema,
+  productStatusSchema,
+  type ProductPhoto,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +27,16 @@ const updateProductSchema = z.object({
   category: z.string().trim().max(60).default(""),
   price: z.number().int().min(0).max(100_000_000).nullable().default(null),
   description: z.string().trim().max(1000).default(""),
+  // 새 방식: 유지할 기존 사진 경로(보여줄 순서대로) + 새로 올릴 사진.
+  // 둘 다 없으면 예전 한 장짜리 필드(newPhoto/removePhoto)로 처리한다.
+  keepPhotoPaths: z
+    .array(z.string().max(300))
+    .max(MAX_PHOTOS_PER_PRODUCT)
+    .optional(),
+  newPhotos: z
+    .array(imageInputSchema)
+    .max(MAX_PHOTOS_PER_PRODUCT)
+    .optional(),
   newPhoto: imageInputSchema.nullable().default(null),
   removePhoto: z.boolean().default(false),
   markings: z.array(markingSchema).max(30).default([]),
@@ -27,7 +45,7 @@ const updateProductSchema = z.object({
 });
 
 const SELECT_COLS =
-  "id, name, category, price, description, photo_path, photo_mime, markings, notes, status, created_at";
+  "id, name, category, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at";
 
 async function findProduct(id: number): Promise<ProductRow | null> {
   const { data } = await db()
@@ -85,41 +103,80 @@ export async function PATCH(
       );
     }
     const args = parsed.data;
+    const currentPhotos = rowPhotos(current);
 
-    let photoPath = current.photo_path;
-    let photoMime = current.photo_mime;
-    if (args.newPhoto) {
-      const stored = await storePhoto(db(), args.newPhoto);
-      await deletePhoto(db(), photoPath);
-      photoPath = stored.path;
-      photoMime = stored.mime;
-    } else if (args.removePhoto && photoPath) {
-      await deletePhoto(db(), photoPath);
-      photoPath = null;
-      photoMime = null;
-    }
+    // 최종 사진 목록을 정한다. 새 사진은 Storage에 먼저 올린다.
+    let nextPhotos: ProductPhoto[];
+    let newlyStored: ProductPhoto[] = [];
+    let removedPaths: string[] = [];
+    try {
+      if (
+        args.keepPhotoPaths !== undefined ||
+        args.newPhotos !== undefined
+      ) {
+        const keep = args.keepPhotoPaths ?? currentPhotos.map((p) => p.path);
+        const kept = keep
+          .map((path) => currentPhotos.find((p) => p.path === path))
+          .filter((p): p is ProductPhoto => !!p);
+        const incoming = args.newPhotos ?? [];
+        if (kept.length + incoming.length > MAX_PHOTOS_PER_PRODUCT) {
+          return jsonError(
+            `사진은 최대 ${MAX_PHOTOS_PER_PRODUCT}장까지 올릴 수 있어요.`,
+            400,
+          );
+        }
+        newlyStored = await storePhotos(db(), incoming);
+        removedPaths = currentPhotos
+          .filter((p) => !keep.includes(p.path))
+          .map((p) => p.path);
+        nextPhotos = [...kept, ...newlyStored];
+      } else if (args.newPhoto) {
+        // 예전 한 장짜리 폼: 새 사진 1장으로 교체
+        newlyStored = [await storePhoto(db(), args.newPhoto)];
+        removedPaths = currentPhotos.map((p) => p.path);
+        nextPhotos = newlyStored;
+      } else if (args.removePhoto) {
+        // 예전 한 장짜리 폼: 사진 전부 지우기
+        removedPaths = currentPhotos.map((p) => p.path);
+        nextPhotos = [];
+      } else {
+        nextPhotos = currentPhotos;
+      }
 
-    const { data, error } = await db()
-      .from("products")
-      .update({
-        name: args.name,
-        category: args.category,
-        price: args.price,
-        description: args.description,
-        photo_path: photoPath,
-        photo_mime: photoMime,
-        markings: args.markings,
-        notes: args.notes,
-        status: args.status,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select(SELECT_COLS)
-      .single();
-    if (error || !data) {
-      throw new Error("품목 수정에 실패했어요. 다시 시도해 주세요.");
+      const { data, error } = await db()
+        .from("products")
+        .update({
+          name: args.name,
+          category: args.category,
+          price: args.price,
+          description: args.description,
+          photo_path: nextPhotos[0]?.path ?? null,
+          photo_mime: nextPhotos[0]?.mime ?? null,
+          photos: nextPhotos,
+          markings: args.markings,
+          notes: args.notes,
+          status: args.status,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .select(SELECT_COLS)
+        .single();
+      if (error || !data) {
+        throw new Error("품목 수정에 실패했어요. 다시 시도해 주세요.");
+      }
+      // 빠진 사진 파일은 Storage에서도 지운다.
+      await deletePhotos(db(), removedPaths).catch(() => undefined);
+      return jsonOk({ product: toProductOut(data, { isMaster: true }) });
+    } catch (error) {
+      // 수정이 실패하면 이번에 새로 올린 사진은 지워서 고아가 남지 않게 한다.
+      if (newlyStored.length > 0) {
+        await deletePhotos(
+          db(),
+          newlyStored.map((s) => s.path),
+        ).catch(() => undefined);
+      }
+      throw error;
     }
-    return jsonOk({ product: toProductOut(data, { isMaster: true }) });
   } catch (error) {
     return handleRouteError(error);
   }
@@ -141,7 +198,10 @@ export async function DELETE(
     }
     const current = await findProduct(id);
     if (!current) return jsonError("품목을 찾을 수 없어요.", 404);
-    await deletePhoto(db(), current.photo_path);
+    await deletePhotos(
+      db(),
+      rowPhotos(current).map((p) => p.path),
+    );
     const { error } = await db().from("products").delete().eq("id", id);
     if (error) throw new Error("품목 삭제에 실패했어요. 다시 시도해 주세요.");
     return NextResponse.json({ ok: true }, { status: 200 });

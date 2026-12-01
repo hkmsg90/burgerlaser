@@ -2,7 +2,13 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRODUCTS_BUCKET, getSupabaseAdmin, productPhotoUrl } from "./supabase";
-import { parseMarkings, type ImagePayload, type Product } from "./types";
+import {
+  parseMarkings,
+  parsePhotos,
+  type ImagePayload,
+  type Product,
+  type ProductPhoto,
+} from "./types";
 
 export type ProductRow = {
   id: number;
@@ -12,22 +18,40 @@ export type ProductRow = {
   description: string;
   photo_path: string | null;
   photo_mime: string | null;
+  photos: unknown;
   markings: unknown;
   notes: string;
   status: "판매중" | "숨김";
   created_at: string;
 };
 
+// DB 행의 사진 목록을 순서대로 돌려준다. photos가 비어 있으면
+// 예전 한 장짜리 photo_path를 1장짜리 목록으로 취급한다.
+export function rowPhotos(row: ProductRow): ProductPhoto[] {
+  const photos = parsePhotos(row.photos);
+  if (photos.length > 0) return photos;
+  if (row.photo_path) {
+    return [{ path: row.photo_path, mime: row.photo_mime ?? "image/jpeg" }];
+  }
+  return [];
+}
+
 export function toProductOut(
   row: ProductRow,
   opts: { isMaster: boolean },
 ): Product {
+  const photos = rowPhotos(row);
+  const photoUrls = photos
+    .map((p) => productPhotoUrl(p.path))
+    .filter((u): u is string => u !== null);
   return {
     id: row.id,
     name: row.name,
     category: row.category,
     description: row.description,
-    photoUrl: productPhotoUrl(row.photo_path),
+    photoUrl: photoUrls[0] ?? null,
+    photoUrls,
+    photoPaths: photos.map((p) => p.path),
     markings: parseMarkings(row.markings),
     // 작업 메모는 손님에게 보이지 않는다.
     notes: opts.isMaster ? row.notes : "",
@@ -43,7 +67,7 @@ export async function listProductRows(
   let query = db
     .from("products")
     .select(
-      "id, name, category, price, description, photo_path, photo_mime, markings, notes, status, created_at",
+      "id, name, category, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
     )
     .order("id", { ascending: false });
   if (!opts.includeHidden) {
@@ -77,6 +101,18 @@ export async function storePhoto(
   return { path, mime: image.mimeType };
 }
 
+/** base64 이미지 여러 장을 Storage에 올리고 저장 정보를 순서대로 돌려준다. */
+export async function storePhotos(
+  db: SupabaseClient,
+  images: ImagePayload[],
+): Promise<ProductPhoto[]> {
+  const stored: ProductPhoto[] = [];
+  for (const image of images) {
+    stored.push(await storePhoto(db, image));
+  }
+  return stored;
+}
+
 /** Storage에 있는 사진 1장을 지운다 (없으면 무시). */
 export async function deletePhoto(
   db: SupabaseClient,
@@ -84,6 +120,16 @@ export async function deletePhoto(
 ): Promise<void> {
   if (!photoPath) return;
   await db.storage.from(PRODUCTS_BUCKET).remove([photoPath]);
+}
+
+/** Storage에 있는 사진 여러 장을 지운다 (없으면 무시). */
+export async function deletePhotos(
+  db: SupabaseClient,
+  photoPaths: (string | null)[],
+): Promise<void> {
+  const paths = photoPaths.filter((p): p is string => !!p);
+  if (paths.length === 0) return;
+  await db.storage.from(PRODUCTS_BUCKET).remove(paths);
 }
 
 export function db(): SupabaseClient {

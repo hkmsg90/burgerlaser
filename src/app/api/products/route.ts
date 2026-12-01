@@ -5,11 +5,16 @@ import { getMasterSession } from "@/lib/auth";
 import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
 import {
   db,
+  deletePhotos,
   listProductRows,
-  storePhoto,
+  storePhotos,
   toProductOut,
 } from "@/lib/products";
-import { imageInputSchema, markingSchema } from "@/lib/types";
+import {
+  MAX_PHOTOS_PER_PRODUCT,
+  imageInputSchema,
+  markingSchema,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +25,8 @@ const createProductSchema = z.object({
   // 가능하게 null 허용으로 받는다.
   price: z.number().int().min(0).max(100_000_000).nullable().default(null),
   description: z.string().trim().max(1000).default(""),
+  // 사진 여러 장 (최대 6장). 예전 한 장짜리 photo 필드도 받는다.
+  photos: z.array(imageInputSchema).max(MAX_PHOTOS_PER_PRODUCT).default([]),
   photo: imageInputSchema.nullable().default(null),
   markings: z.array(markingSchema).max(30).default([]),
   notes: z.string().trim().max(1000).default(""),
@@ -57,37 +64,46 @@ export async function POST(req: NextRequest) {
       );
     }
     const args = parsed.data;
-    let photoPath: string | null = null;
-    let photoMime: string | null = null;
-    if (args.photo) {
-      const stored = await storePhoto(db(), args.photo);
-      photoPath = stored.path;
-      photoMime = stored.mime;
+    const images =
+      args.photos.length > 0 ? args.photos : args.photo ? [args.photo] : [];
+    let stored: { path: string; mime: string }[] = [];
+    try {
+      stored = await storePhotos(db(), images);
+      const { data, error } = await db()
+        .from("products")
+        .insert({
+          name: args.name,
+          category: args.category,
+          price: args.price,
+          description: args.description,
+          photo_path: stored[0]?.path ?? null,
+          photo_mime: stored[0]?.mime ?? null,
+          photos: stored,
+          markings: args.markings,
+          notes: args.notes,
+          status: "판매중",
+        })
+        .select(
+          "id, name, category, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
+        )
+        .single();
+      if (error || !data) {
+        throw new Error("품목 등록에 실패했어요. 다시 시도해 주세요.");
+      }
+      return NextResponse.json(
+        { product: toProductOut(data, { isMaster: true }) },
+        { status: 201 },
+      );
+    } catch (error) {
+      // 등록이 실패하면 이미 올린 사진 파일은 지워서 고아가 남지 않게 한다.
+      if (stored.length > 0) {
+        await deletePhotos(
+          db(),
+          stored.map((s) => s.path),
+        ).catch(() => undefined);
+      }
+      throw error;
     }
-    const { data, error } = await db()
-      .from("products")
-      .insert({
-        name: args.name,
-        category: args.category,
-        price: args.price,
-        description: args.description,
-        photo_path: photoPath,
-        photo_mime: photoMime,
-        markings: args.markings,
-        notes: args.notes,
-        status: "판매중",
-      })
-      .select(
-        "id, name, category, price, description, photo_path, photo_mime, markings, notes, status, created_at",
-      )
-      .single();
-    if (error || !data) {
-      throw new Error("품목 등록에 실패했어요. 다시 시도해 주세요.");
-    }
-    return NextResponse.json(
-      { product: toProductOut(data, { isMaster: true }) },
-      { status: 201 },
-    );
   } catch (error) {
     return handleRouteError(error);
   }

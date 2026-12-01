@@ -24,8 +24,12 @@ create table if not exists public.products (
   price integer,
   description text not null default '',
   -- Supabase Storage(product-photos 버킷) 안의 경로. 예: products/<uuid>.jpg
+  -- (0002부터 photos JSONB 배열이 주 저장소이고, photo_path는 첫 번째
+  --  사진(대표 사진)을 그대로 가리킨다 — 예전 데이터와의 호환용)
   photo_path text,
   photo_mime text,
+  -- 사진 목록 JSON 배열: [{ path, mime }, ...] — 최대 6장, 순서대로 표시
+  photos jsonb not null default '[]'::jsonb,
   -- JSON 배열: [{ position, text, font, sizeMm, direction, aiSuggested }]
   markings jsonb not null default '[]'::jsonb,
   -- 손님에게는 보이지 않는 운영자용 메모

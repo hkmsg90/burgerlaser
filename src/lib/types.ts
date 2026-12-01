@@ -28,6 +28,29 @@ export const imageInputSchema = z.object({
 
 export type ImagePayload = z.infer<typeof imageInputSchema>;
 
+// --- 품목 사진 1장 (Storage 경로 + MIME) ---
+export const photoSchema = z.object({
+  path: z.string().min(1).max(300),
+  mime: z.string().max(40),
+});
+
+export type ProductPhoto = z.infer<typeof photoSchema>;
+
+// DB에 저장된 photos JSON을 안전하게 파싱한다.
+export function parsePhotos(json: unknown): ProductPhoto[] {
+  try {
+    const parsed =
+      typeof json === "string" ? JSON.parse(json) : (json ?? []);
+    const result = z.array(photoSchema).safeParse(parsed);
+    return result.success ? result.data : [];
+  } catch {
+    return [];
+  }
+}
+
+// 품목 사진은 최대 6장까지.
+export const MAX_PHOTOS_PER_PRODUCT = 6;
+
 // --- 포트폴리오 품목 (화면에 내보내는 형태) ---
 export const productStatusSchema = z.enum(["판매중", "숨김"]);
 export type ProductStatus = z.infer<typeof productStatusSchema>;
@@ -37,7 +60,12 @@ export type Product = {
   name: string;
   category: string;
   description: string;
+  // 첫 번째 사진(대표 사진). photoUrls[0]과 같다.
   photoUrl: string | null;
+  // 사진 전체 (보여줄 순서대로). 비어 있으면 사진 없음.
+  photoUrls: string[];
+  // Storage 안의 사진 경로들 (수정할 때 유지할 사진을 가리키는 데 쓴다).
+  photoPaths: string[];
   markings: Marking[];
   notes: string;
   status: ProductStatus;

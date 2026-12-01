@@ -8,7 +8,12 @@
 
 import { useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { ImagePayload, Marking, Product } from "@/lib/types";
+import type {
+  ImagePayload,
+  Marking,
+  Product,
+} from "@/lib/types";
+import { MAX_PHOTOS_PER_PRODUCT } from "@/lib/types";
 
 const POSITIONS = [
   "리시버 좌측",
@@ -94,18 +99,29 @@ export default function ProductForm({
   const [markings, setMarkings] = useState<Marking[]>(
     product?.markings ?? [],
   );
-  const [photo, setPhoto] = useState<ImagePayload | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [removePhoto, setRemovePhoto] = useState(false);
+  // 유지할 기존 사진 (Storage 경로 + 보여줄 URL, 순서대로).
+  const [keptPhotos, setKeptPhotos] = useState<
+    { path: string; url: string }[]
+  >(() =>
+    (product?.photoPaths ?? []).map((path, i) => ({
+      path,
+      url: product?.photoUrls[i] ?? "",
+    })),
+  );
+  // 이번에 새로 추가한 사진 (보낼 payload + 미리보기 URL).
+  const [newPhotos, setNewPhotos] = useState<
+    { payload: ImagePayload; preview: string }[]
+  >([]);
+  const totalPhotos = keptPhotos.length + newPhotos.length;
+  const canAddMore = totalPhotos < MAX_PHOTOS_PER_PRODUCT;
+  // AI 추천은 새로 올린 첫 번째 사진을 기준으로 한다.
+  const firstNewPhoto = newPhotos[0]?.payload ?? null;
   const [aiSummary, setAiSummary] = useState("");
   const [aiUnreadable, setAiUnreadable] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  const existingPhotoUrl = removePhoto ? null : (product?.photoUrl ?? null);
-  const shownPhoto = photoPreview ?? existingPhotoUrl;
 
   const requestSuggest = async (image: ImagePayload, itemHint: string) => {
     setSuggesting(true);
@@ -151,15 +167,34 @@ export default function ProductForm({
   };
 
   const handlePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files ?? [])];
     e.target.value = "";
-    if (!file) return;
-    const payload = await fileToImagePayload(file);
-    setPhoto(payload);
-    setPhotoPreview(URL.createObjectURL(file));
-    setRemovePhoto(false);
-    // AI 추천은 기본으로 자동 실행된다.
-    void requestSuggest(payload, name.trim());
+    if (files.length === 0) return;
+    const slots = MAX_PHOTOS_PER_PRODUCT - totalPhotos;
+    const chosen = files.slice(0, Math.max(0, slots));
+    if (chosen.length === 0) return;
+    const payloads = await Promise.all(chosen.map(fileToImagePayload));
+    const withPreviews = chosen.map((file, i) => ({
+      payload: payloads[i]!,
+      preview: URL.createObjectURL(file),
+    }));
+    setNewPhotos((prev) => [...prev, ...withPreviews]);
+    // AI 추천은 첫 사진을 기준으로 한 번만 자동 실행된다.
+    if (totalPhotos === 0 && withPreviews[0]) {
+      void requestSuggest(withPreviews[0].payload, name.trim());
+    }
+  };
+
+  const removeKeptPhoto = (path: string) => {
+    setKeptPhotos((prev) => prev.filter((p) => p.path !== path));
+  };
+
+  const removeNewPhoto = (index: number) => {
+    setNewPhotos((prev) => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const updateMarking = (index: number, patch: Partial<Marking>) => {
@@ -203,8 +238,8 @@ export default function ProductForm({
             category: category.trim(),
             price: null,
             description: description.trim(),
-            newPhoto: photo,
-            removePhoto,
+            keepPhotoPaths: keptPhotos.map((p) => p.path),
+            newPhotos: newPhotos.map((p) => p.payload),
             markings,
             notes: notes.trim(),
             status,
@@ -219,7 +254,7 @@ export default function ProductForm({
             category: category.trim(),
             price: null,
             description: description.trim(),
-            photo,
+            photos: newPhotos.map((p) => p.payload),
             markings,
             notes: notes.trim(),
           }),
@@ -267,62 +302,101 @@ export default function ProductForm({
       className="space-y-5"
     >
       <div>
-        <label
-          htmlFor="pf-photo"
-          className="mb-1 block text-sm font-bold text-[var(--text)]"
-        >
-          작업 사진
-        </label>
-        {shownPhoto ? (
-          <img
-            src={shownPhoto}
-            alt="작업 사진 미리보기"
-            className="mb-2 aspect-[4/3] w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
-          />
-        ) : (
+        <p className="mb-1 text-sm font-bold text-[var(--text)]">
+          작업 사진 ({totalPhotos}/{MAX_PHOTOS_PER_PRODUCT}장)
+        </p>
+        {totalPhotos === 0 ? (
           <div className="mb-2 flex aspect-[4/3] w-full items-center justify-center rounded-[var(--radius)] border border-dashed border-[var(--border)] text-sm text-[var(--dim)]">
             아직 등록된 사진이 없어요
           </div>
+        ) : (
+          <div className="mb-2 grid grid-cols-3 gap-2">
+            {keptPhotos.map((p, i) => (
+              <div key={p.path} className="relative">
+                <img
+                  src={p.url}
+                  alt={`작업 사진 ${i + 1}`}
+                  className="aspect-square w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
+                />
+                {i === 0 && (
+                  <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">
+                    대표
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => removeKeptPhoto(p.path)}
+                  aria-label={`사진 ${i + 1} 지우기`}
+                  className="absolute right-1 top-1 flex min-h-8 min-w-8 items-center justify-center rounded-full bg-black/60 text-sm text-white"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {newPhotos.map((p, i) => (
+              <div key={p.preview} className="relative">
+                <img
+                  src={p.preview}
+                  alt={`새 작업 사진 ${keptPhotos.length + i + 1}`}
+                  className="aspect-square w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
+                />
+                {keptPhotos.length + i === 0 && (
+                  <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">
+                    대표
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => removeNewPhoto(i)}
+                  aria-label={`새 사진 ${keptPhotos.length + i + 1} 지우기`}
+                  className="absolute right-1 top-1 flex min-h-8 min-w-8 items-center justify-center rounded-full bg-black/60 text-sm text-white"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <label
-            htmlFor="pf-photo"
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]"
-          >
-            사진 선택
-          </label>
-          <input
-            id="pf-photo"
-            type="file"
-            accept="image/*"
-            aria-label="작업 사진 파일 선택"
-            className="sr-only"
-            onChange={handlePhoto}
-          />
-          {photo && (
+          {canAddMore ? (
+            <>
+              <label
+                htmlFor="pf-photo"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]"
+              >
+                사진 추가
+              </label>
+              <input
+                id="pf-photo"
+                type="file"
+                accept="image/*"
+                multiple
+                aria-label="작업 사진 파일 여러 장 선택"
+                className="sr-only"
+                onChange={handlePhoto}
+              />
+            </>
+          ) : (
+            <p className="text-sm text-[var(--dim)]">
+              최대 {MAX_PHOTOS_PER_PRODUCT}장까지 올릴 수 있어요. 사진을
+              지우고 다시 추가할 수 있어요.
+            </p>
+          )}
+          {firstNewPhoto && (
             <button
               type="button"
               disabled={suggesting}
-              onClick={() => void requestSuggest(photo, name.trim())}
+              onClick={() => void requestSuggest(firstNewPhoto, name.trim())}
               className="min-h-11 rounded-[var(--radius)] border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-50"
             >
               {suggesting ? "AI 분석 중…" : "AI 문구 추천 다시 받기"}
             </button>
           )}
-          {existingPhotoUrl && (
-            <button
-              type="button"
-              onClick={() => {
-                setRemovePhoto(true);
-                setPhoto(null);
-                setPhotoPreview(null);
-              }}
-              className="min-h-11 rounded-[var(--radius)] border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--dim)]"
-            >
-              사진 지우기
-            </button>
-          )}
         </div>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+          사진은 순서대로 보여지고, 첫 번째 사진이 목록의 대표 사진이 돼요.
+          상세 화면에서는 사진 사이에 한 줄씩 간격을 두고 보여줘요.
+        </p>
         {aiSummary && (
           <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
             AI: {aiSummary}

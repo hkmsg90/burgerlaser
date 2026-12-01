@@ -40,12 +40,17 @@ export default function ProductDetailSheet({
       aria-label={`${product.name} 상세`}
     >
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--surface)] pb-8 sm:rounded-2xl">
-        {product.photoUrl ? (
-          <img
-            src={product.photoUrl}
-            alt={`${product.name} 작업 사진`}
-            className="aspect-[4/3] w-full object-cover"
-          />
+        {product.photoUrls.length > 0 ? (
+          <div className="space-y-6">
+            {product.photoUrls.map((url, i) => (
+              <img
+                key={url}
+                src={url}
+                alt={`${product.name} 작업 사진 ${i + 1}`}
+                className="aspect-[4/3] w-full object-cover"
+              />
+            ))}
+          </div>
         ) : (
           <div className="flex aspect-[4/3] w-full items-center justify-center bg-[var(--surface2)] text-sm text-[var(--dim)]">
             사진 없음
