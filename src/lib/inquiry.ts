@@ -1,0 +1,88 @@
+// 의뢰 요청문(카카오톡 복사문) + 딥링크 — 지금 앱과 같은 형식.
+// 손님이 복사해 개인 카카오톡 채팅방에 붙여넣으면, 어떤 작업을 원하는지
+// 그대로 전달된다. 딥링크는 지금 페이지 주소 + #item-<id> 해시라서,
+// burgerlaser.com에서 열면 공개 딥링크가 된다.
+import { formatAddress, type Customer, type Product } from "./types";
+
+/** 항목 딥링크: 이 페이지가 열려 있는 주소 + #item-<id> 해시. */
+export function itemDeepLink(productId: number): string {
+  const fragment = `#item-${productId}`;
+  try {
+    const { origin, pathname } = window.location;
+    if (origin && origin !== "null") {
+      return `${origin}${pathname}${fragment}`;
+    }
+  } catch {
+    // 주소를 읽을 수 없는 환경이면 해시만으로 표기한다.
+  }
+  return fragment;
+}
+
+export function parseItemHash(): number | null {
+  try {
+    const match = /^#item-(\d+)$/.exec(window.location.hash);
+    if (!match) return null;
+    const id = Number(match[1]);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 포트폴리오 항목 하나에 대한 의뢰 요청문. */
+export function buildInquiryText(
+  product: Product,
+  customer: Customer | null,
+): string {
+  const lines = [
+    "[각인 의뢰 요청]",
+    "포트폴리오에서 이 작업을 보고 연락드려요.",
+    `작업: ${product.name}${product.category ? ` (${product.category})` : ""}`,
+    `항목 번호: #${product.id}`,
+    `링크: ${itemDeepLink(product.id)}`,
+  ];
+  if (product.markings.length > 0) {
+    lines.push("각인 문구:");
+    for (const m of product.markings) {
+      const extras = [
+        m.font,
+        m.sizeMm != null ? `${m.sizeMm}mm` : "",
+        m.direction,
+      ]
+        .filter(Boolean)
+        .join(" / ");
+      lines.push(`- ${m.position}: ${m.text}${extras ? ` (${extras})` : ""}`);
+    }
+  }
+  lines.push("이 작업과 같은 각인을 의뢰하고 싶어요. 상담 부탁드려요.");
+  if (customer) {
+    lines.push("");
+    lines.push(`이름: ${customer.name}`);
+    lines.push(`연락처: ${customer.contact}`);
+    lines.push(`받을 주소: ${formatAddress(customer)}`);
+  }
+  return lines.join("\n");
+}
+
+// 클립보드 복사: navigator.clipboard가 막힌 환경에서는
+// 임시 textarea + execCommand로 폴백한다.
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}

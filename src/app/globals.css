@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #edeae4;
+  --surface: #f8f6f1;
+  --surface2: #e3ded3;
+  --text: #201d18;
+  --dim: #6f695d;
+  --border: #d5cfc2;
+  --accent: #c77400;
+  --accent-ink: #ffffff;
+  --steel: #54687e;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131316;
+    --surface: #1e1f24;
+    --surface2: #2a2b31;
+    --text: #ece9e2;
+    --dim: #a09a8d;
+    --border: #35363d;
+    --accent: #f5a524;
+    --accent-ink: #1a1405;
+    --steel: #93a7c0;
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  /* Phone tap targets: at least 32px tall. */
+  button,
+  [role="button"],
+  select,
+  summary,
+  input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+
+  input,
+  select,
+  textarea {
+    outline-color: var(--accent);
+  }
+}
