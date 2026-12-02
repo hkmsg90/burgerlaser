@@ -76,7 +76,15 @@ export default function GuidePage() {
             Deep dark 각인 Fantasy
           </h2>
           <p className="mb-3 text-sm leading-relaxed text-[var(--dim)]">
-            이하 레이저 각인 공임 작업 안내를 리뉴얼 합니다.
+            이하 레이저 각인 공임 작업 안내를 리뉴얼 합니다. 원문:{" "}
+            <a
+              href="https://arca.live/b/airsoft2077/185027675"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[var(--accent)] underline"
+            >
+              아카라이브 공임 안내 게시글
+            </a>
           </p>
           <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-[var(--text)]">
             <li>
