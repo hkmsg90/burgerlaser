@@ -161,6 +161,22 @@ export default function GuidePage() {
               방청 처리하는 방법입니다. 자잘한 기스를 없애는 데는 좋지만
               품질이 균일하지 않고, 제대로 된 방청 효과를 기대하기는
               어렵습니다.
+              <figure className="mt-2 space-y-2">
+                <img
+                  src="/guide/bluing-1.jpg"
+                  alt="블루잉 예시 — Colt 하부 리시버에 블루잉 용액을 바르는 중"
+                  className="w-full rounded-[var(--radius)]"
+                />
+                <img
+                  src="/guide/bluing-2.jpg"
+                  alt="블루잉 예시 — 각인 후 블루잉 마감된 Colt M4A1 하부 리시버"
+                  className="w-full rounded-[var(--radius)]"
+                />
+                <figcaption className="text-xs leading-relaxed text-[var(--dim)]">
+                  각인 후 블루잉 마감된 리시버 (위: 블루잉 용액 도포 중,
+                  아래: 마감 후)
+                </figcaption>
+              </figure>
             </li>
             <li>
               <strong>파이버 레이저와 타각:</strong> 파이버 레이저는 모재를
