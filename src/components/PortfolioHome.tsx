@@ -129,6 +129,12 @@ export default function PortfolioHome({
             {tabButton("products", "포트폴리오")}
             {isMaster &&
               tabButton("register", editing ? "품목 수정" : "품목 등록")}
+            <Link
+              href="/guide"
+              className="min-h-11 flex-1 rounded-full px-3 py-2 text-center text-sm font-bold text-[var(--dim)]"
+            >
+              공임 안내
+            </Link>
             {customer && (
               <Link
                 href="/my"
@@ -284,6 +290,12 @@ export default function PortfolioHome({
             className="min-h-11 px-1 text-xs font-semibold text-[var(--dim)]"
           >
             개인정보처리방침
+          </Link>
+          <Link
+            href="/guide"
+            className="min-h-11 px-1 text-xs font-semibold text-[var(--dim)]"
+          >
+            공임 안내사항
           </Link>
           {!isMaster && (
             <Link
