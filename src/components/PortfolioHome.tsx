@@ -261,12 +261,11 @@ export default function PortfolioHome({
                 </li>
                 <li>
                   <span className="font-bold text-[var(--accent)]">2.</span>{" "}
-                  그 작업의 &quot;의뢰 요청문 복사&quot;를 누르세요.
+                  그 작업의 &quot;복사 후 오픈카카오&quot; 버튼을 누르세요.
                 </li>
                 <li>
                   <span className="font-bold text-[var(--accent)]">3.</span>{" "}
-                  복사한 내용을 개인 카카오톡 채팅방에 붙여넣어 보내면
-                  의뢰가 시작돼요.
+                  오픈카카오 입력창에 붙여넣어 보내면 의뢰가 시작돼요.
                 </li>
               </ol>
               {!customer && !isMaster && (

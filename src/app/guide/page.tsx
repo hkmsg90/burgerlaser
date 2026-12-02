@@ -6,14 +6,14 @@
 //   묶고 중복을 제거했다. 원문은 페이지 아래 링크로 남겨뒀다.
 // - 주문·결제는 받지 않는다. 공임 신청은 카카오톡 오픈채팅으로 연결한다.
 import Link from "next/link";
+import { KAKAO_OPEN_CHAT_URL } from "@/lib/inquiry";
 
-const KAKAO_OPEN_CHAT = "https://open.kakao.com/o/sZd3AqXc";
 const ARCA_ORIGINAL = "https://arca.live/b/airsoft2077/185027675";
 
 function ApplyButton() {
   return (
     <a
-      href={KAKAO_OPEN_CHAT}
+      href={KAKAO_OPEN_CHAT_URL}
       target="_blank"
       rel="noreferrer"
       className="inline-flex min-h-12 items-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-3 text-base font-bold text-[var(--accent-ink)]"

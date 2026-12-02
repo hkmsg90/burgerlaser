@@ -1,8 +1,11 @@
 // 의뢰 요청문(카카오톡 복사문) + 딥링크 — 지금 앱과 같은 형식.
-// 손님이 복사해 개인 카카오톡 채팅방에 붙여넣으면, 어떤 작업을 원하는지
-// 그대로 전달된다. 딥링크는 지금 페이지 주소 + #item-<id> 해시라서,
+// 손님이 버튼을 누르면 요청문이 복사되고 오픈카카오가 열리며,
+// 입력창에 붙여넣어 보내면 어떤 작업을 원하는지 그대로 전달된다.
+// 딥링크는 지금 페이지 주소 + #item-<id> 해시라서,
 // burgerlaser.com에서 열면 공개 딥링크가 된다.
 import { formatAddress, type Customer, type Product } from "./types";
+
+export const KAKAO_OPEN_CHAT_URL = "https://open.kakao.com/o/sZd3AqXc";
 
 /** 항목 딥링크: 이 페이지가 열려 있는 주소 + #item-<id> 해시. */
 export function itemDeepLink(productId: number): string {
@@ -92,4 +95,15 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
       return false;
     }
   }
+}
+
+// 카카오톡 오픈채팅 링크에는 메시지를 미리 입력하는 공식 파라미터가 없다.
+// 그래서 버튼 한 번으로 요청문을 복사한 뒤 오픈카카오까지 열어 주고,
+// 마지막 붙여넣기와 전송만 손님이 직접 하게 한다.
+export async function copyInquiryAndOpenKakao(text: string): Promise<boolean> {
+  const copied = await copyTextToClipboard(text);
+  if (copied) {
+    window.location.assign(KAKAO_OPEN_CHAT_URL);
+  }
+  return copied;
 }

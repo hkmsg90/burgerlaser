@@ -3,7 +3,7 @@ import "./globals.css";
 
 const SITE_TITLE = "햄부기 에어소프트 레이저각인";
 const SITE_DESCRIPTION =
-  "햄부기 에어소프트 레이저각인 작업 포트폴리오. 마음에 드는 작업을 골라 의뢰 요청문을 복사해 카카오톡으로 보내 주세요.";
+  "햄부기 에어소프트 레이저각인 작업 포트폴리오. 마음에 드는 작업을 골라 의뢰문을 복사하고 오픈카카오로 보내 주세요.";
 
 export const metadata: Metadata = {
   title: {

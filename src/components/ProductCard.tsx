@@ -1,9 +1,13 @@
-// 포트폴리오 카드 1개: 사진 + 이름 + 분류 + 각인 문구 + 복사 버튼.
+// 포트폴리오 카드 1개: 사진 + 이름 + 분류 + 각인 문구 + 의뢰 버튼.
 // 가격은 표시하지 않는다.
 "use client";
 
 import { useState } from "react";
-import { buildInquiryText, copyTextToClipboard } from "@/lib/inquiry";
+import {
+  buildInquiryText,
+  copyInquiryAndOpenKakao,
+  KAKAO_OPEN_CHAT_URL,
+} from "@/lib/inquiry";
 import type { Customer, Product } from "@/lib/types";
 import MarkingList from "./MarkingList";
 import MasterProductActions from "./MasterProductActions";
@@ -27,8 +31,8 @@ export default function ProductCard({
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
-  const handleCopy = () => {
-    void copyTextToClipboard(buildInquiryText(product, customer)).then(
+  const handleCopyAndOpen = () => {
+    void copyInquiryAndOpenKakao(buildInquiryText(product, customer)).then(
       (ok) => {
         setCopied(ok);
         setCopyFailed(!ok);
@@ -96,21 +100,30 @@ export default function ProductCard({
           </button>
           <button
             type="button"
-            onClick={handleCopy}
+            onClick={handleCopyAndOpen}
             className="min-h-12 rounded-[var(--radius)] bg-[var(--accent)] px-3 py-2 text-sm font-bold text-[var(--accent-ink)]"
           >
-            {copied ? "복사됐어요" : "의뢰 요청문 복사"}
+            {copied ? "복사됐어요" : "복사 후 오픈카카오"}
           </button>
         </div>
         {copyFailed && (
           <p role="alert" className="mt-2 text-sm font-semibold text-red-600">
-            자동 복사가 안 됐어요. 자세히 보기에서 요청문을 직접 복사해
-            주세요.
+            자동 복사가 안 됐어요. 자세히 보기에서 요청문을 직접 복사한 뒤{" "}
+            <a
+              href={KAKAO_OPEN_CHAT_URL}
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              오픈카카오
+            </a>
+            에 붙여넣어 주세요.
           </p>
         )}
         <p className="mt-2 text-xs text-[var(--dim)]">
-          복사한 요청문을 개인 카카오톡 채팅방에 붙여넣어 보내 주세요.
-          요청문에는 이 작업으로 바로 연결되는 링크가 함께 들어가요.
+          버튼을 누르면 의뢰 요청문이 복사되고 오픈카카오가 열려요.
+          입력창에 붙여넣어 보내 주세요. 요청문에는 이 작업으로 바로
+          연결되는 링크가 함께 들어가요.
         </p>
         {isMaster && (
           <MasterProductActions
