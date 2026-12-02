@@ -261,11 +261,13 @@ export default function PortfolioHome({
                 </li>
                 <li>
                   <span className="font-bold text-[var(--accent)]">2.</span>{" "}
-                  그 작업의 &quot;복사 후 오픈카카오&quot; 버튼을 누르세요.
+                  &quot;의뢰 상세 검토&quot;를 눌러 총번 등 선택사항을
+                  정하세요.
                 </li>
                 <li>
                   <span className="font-bold text-[var(--accent)]">3.</span>{" "}
-                  오픈카카오 입력창에 붙여넣어 보내면 의뢰가 시작돼요.
+                  &quot;의뢰문 복사하고 오픈카카오 열기&quot;를 누른 뒤
+                  입력창에 붙여넣어 보내면 의뢰가 시작돼요.
                 </li>
               </ol>
               {!customer && !isMaster && (
@@ -312,7 +314,6 @@ export default function PortfolioHome({
                     key={p.id}
                     product={p}
                     isMaster={isMaster}
-                    customer={customer}
                     onView={openProduct}
                     onEdit={goRegister}
                     onDelete={handleDeleteProduct}
