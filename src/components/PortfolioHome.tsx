@@ -109,6 +109,26 @@ export default function PortfolioHome({
     setTab("register");
   }, []);
 
+  const handleDeleteProduct = useCallback(
+    async (product: Product) => {
+      const res = await fetch(`/api/products/${product.id}`, {
+        method: "DELETE",
+      });
+      const data: unknown = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          (data as { error?: string } | null)?.error ??
+            "삭제에 실패했어요. 다시 시도해 주세요.",
+        );
+      }
+      setProducts((prev) => prev.filter((p) => p.id !== product.id));
+      if (viewing?.id === product.id) closeProduct();
+      if (editing?.id === product.id) setEditing(null);
+      router.refresh();
+    },
+    [closeProduct, editing, router, viewing],
+  );
+
   const handleMasterLogout = async () => {
     await fetch("/api/auth/master", { method: "DELETE" }).catch(() => undefined);
     router.refresh();
@@ -296,6 +316,7 @@ export default function PortfolioHome({
                     customer={customer}
                     onView={openProduct}
                     onEdit={goRegister}
+                    onDelete={handleDeleteProduct}
                   />
                 ))}
               </div>
@@ -364,6 +385,7 @@ export default function PortfolioHome({
             closeProduct();
             goRegister(prod);
           }}
+          onDelete={handleDeleteProduct}
         />
       )}
     </div>

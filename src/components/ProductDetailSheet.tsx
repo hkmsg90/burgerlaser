@@ -7,6 +7,7 @@ import { useState } from "react";
 import { buildInquiryText, copyTextToClipboard } from "@/lib/inquiry";
 import type { Customer, Product } from "@/lib/types";
 import MarkingList from "./MarkingList";
+import MasterProductActions from "./MasterProductActions";
 
 export default function ProductDetailSheet({
   product,
@@ -14,12 +15,14 @@ export default function ProductDetailSheet({
   isMaster,
   onClose,
   onEdit,
+  onDelete,
 }: {
   product: Product;
   customer: Customer | null;
   isMaster: boolean;
   onClose: () => void;
   onEdit: (product: Product) => void;
+  onDelete: (product: Product) => Promise<void>;
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -141,13 +144,12 @@ export default function ProductDetailSheet({
               </p>
             )}
             {isMaster && (
-              <button
-                type="button"
-                onClick={() => onEdit(product)}
-                className="min-h-11 w-full px-2 text-sm font-semibold text-[var(--dim)]"
-              >
-                품목 수정
-              </button>
+              <MasterProductActions
+                product={product}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                layout="detail"
+              />
             )}
           </div>
         </div>

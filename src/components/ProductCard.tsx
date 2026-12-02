@@ -6,6 +6,7 @@ import { useState } from "react";
 import { buildInquiryText, copyTextToClipboard } from "@/lib/inquiry";
 import type { Customer, Product } from "@/lib/types";
 import MarkingList from "./MarkingList";
+import MasterProductActions from "./MasterProductActions";
 
 export default function ProductCard({
   product,
@@ -13,12 +14,14 @@ export default function ProductCard({
   customer,
   onView,
   onEdit,
+  onDelete,
 }: {
   product: Product;
   isMaster: boolean;
   customer: Customer | null;
   onView: (product: Product) => void;
   onEdit: (product: Product) => void;
+  onDelete: (product: Product) => Promise<void>;
 }) {
   const hidden = product.status === "숨김";
   const [copied, setCopied] = useState(false);
@@ -110,13 +113,11 @@ export default function ProductCard({
           요청문에는 이 작업으로 바로 연결되는 링크가 함께 들어가요.
         </p>
         {isMaster && (
-          <button
-            type="button"
-            onClick={() => onEdit(product)}
-            className="mt-1 min-h-11 px-2 text-sm font-semibold text-[var(--dim)]"
-          >
-            품목 수정
-          </button>
+          <MasterProductActions
+            product={product}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
         )}
       </div>
     </article>
