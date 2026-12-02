@@ -3,7 +3,7 @@ import Link from "next/link";
 import PrivacyPolicy from "@/components/PrivacyPolicy";
 
 export const metadata = {
-  title: "개인정보처리방침 — 각인 포트폴리오",
+  title: "개인정보처리방침",
 };
 
 export default function PrivacyPage() {

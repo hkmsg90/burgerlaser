@@ -1,17 +1,30 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const SITE_TITLE = "햄부기 에어소프트 레이저각인";
+const SITE_DESCRIPTION =
+  "햄부기 에어소프트 레이저각인 작업 포트폴리오. 마음에 드는 작업을 골라 의뢰 요청문을 복사해 카카오톡으로 보내 주세요.";
+
 export const metadata: Metadata = {
-  title: "각인 포트폴리오",
-  description:
-    "레이저 각인 작업 포트폴리오 확인용 페이지. 마음에 드는 작업을 골라 의뢰 요청문을 복사해 카카오톡으로 보내 주세요.",
+  title: {
+    default: SITE_TITLE,
+    template: `%s — ${SITE_TITLE}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_TITLE,
   metadataBase: new URL("https://burgerlaser.com"),
   icons: { icon: "/favicon.svg" },
   openGraph: {
-    title: "각인 포트폴리오",
-    description:
-      "레이저 각인 작업 포트폴리오. 의뢰 요청문을 복사해 카카오톡으로 보내 주세요.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_TITLE,
+    locale: "ko_KR",
     type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
