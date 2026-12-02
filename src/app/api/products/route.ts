@@ -14,6 +14,7 @@ import {
   MAX_PHOTOS_PER_PRODUCT,
   imageInputSchema,
   markingSchema,
+  platformSchema,
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 const createProductSchema = z.object({
   name: z.string().trim().min(1, "품목명을 입력해 주세요.").max(120),
   category: z.string().trim().max(60).default(""),
+  platform: platformSchema.default("AR"),
   // 포트폴리오 사이트라 가격은 화면에 표시하지 않는다. 기존 값 유지만
   // 가능하게 null 허용으로 받는다.
   price: z.number().int().min(0).max(100_000_000).nullable().default(null),
@@ -74,6 +76,7 @@ export async function POST(req: NextRequest) {
         .insert({
           name: args.name,
           category: args.category,
+          platform: args.platform,
           price: args.price,
           description: args.description,
           photo_path: stored[0]?.path ?? null,
@@ -84,7 +87,7 @@ export async function POST(req: NextRequest) {
           status: "판매중",
         })
         .select(
-          "id, name, category, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
+          "id, name, category, platform, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
         )
         .single();
       if (error || !data) {

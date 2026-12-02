@@ -23,7 +23,9 @@ export default function ProductDetailSheet({
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const inquiry = buildInquiryText(product, customer);
+  // 손님이 원하는 총번. 입력하면 요청문에 "총번요청 : <총번>" 줄이 들어간다.
+  const [serial, setSerial] = useState("");
+  const inquiry = buildInquiryText(product, customer, serial);
 
   const handleCopy = () => {
     void copyTextToClipboard(inquiry).then((ok) => {
@@ -62,9 +64,12 @@ export default function ProductDetailSheet({
               <h2 className="text-lg font-black text-[var(--text)]">
                 {product.name}
               </h2>
-              {product.category && (
-                <p className="text-sm text-[var(--dim)]">{product.category}</p>
-              )}
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[var(--dim)]">
+                <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-xs font-bold text-[var(--text)]">
+                  #{product.id}
+                </span>
+                {product.category && <span>{product.category}</span>}
+              </p>
             </div>
             <button
               type="button"
@@ -102,6 +107,26 @@ export default function ProductDetailSheet({
             <pre className="whitespace-pre-wrap rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-xs leading-relaxed text-[var(--text)]">
               {inquiry}
             </pre>
+            {!isMaster && (
+              <div>
+                <label
+                  htmlFor="serial-request"
+                  className="mb-1 block text-sm font-bold text-[var(--text)]"
+                >
+                  총번 요청
+                </label>
+                <input
+                  id="serial-request"
+                  value={serial}
+                  onChange={(e) => setSerial(e.target.value)}
+                  placeholder="원하는 총번을 입력하세요"
+                  className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+                />
+                <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+                  링크 누르기 전 총번을 선택해 넣어주세요.
+                </p>
+              </div>
+            )}
             <button
               type="button"
               onClick={handleCopy}

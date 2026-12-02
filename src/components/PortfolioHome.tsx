@@ -10,12 +10,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseItemHash } from "@/lib/inquiry";
-import type { Customer, Product } from "@/lib/types";
+import type { Customer, Platform, Product } from "@/lib/types";
+import { PLATFORMS } from "@/lib/types";
 import ProductCard from "./ProductCard";
 import ProductDetailSheet from "./ProductDetailSheet";
 import ProductForm from "./ProductForm";
 
 type Tab = "products" | "register";
+type PlatformFilter = "전체" | Platform;
 
 export default function PortfolioHome({
   initialProducts,
@@ -31,6 +33,19 @@ export default function PortfolioHome({
   const [editing, setEditing] = useState<Product | null>(null);
   const [viewing, setViewing] = useState<Product | null>(null);
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  // 포트폴리오 하위 메뉴: 계열 선택. "전체"면 모든 계열을 보여준다.
+  const [platformFilter, setPlatformFilter] =
+    useState<PlatformFilter>("전체");
+
+  const visibleProducts =
+    platformFilter === "전체"
+      ? products
+      : products.filter((p) => p.platform === platformFilter);
+
+  const platformCount = (value: PlatformFilter) =>
+    value === "전체"
+      ? products.length
+      : products.filter((p) => p.platform === value).length;
 
   // 서버에서 새로 받아온 목록으로 동기화 (품목 저장·삭제 후 router.refresh() 경유)
   useEffect(() => {
@@ -182,6 +197,30 @@ export default function PortfolioHome({
             </span>
           )}
         </div>
+        {tab === "products" && (
+          <div className="border-t border-[var(--border)]">
+            <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-1 px-3 py-2.5">
+              <span className="mr-1 shrink-0 text-xs font-bold text-[var(--dim)]">
+                계열
+              </span>
+              {(["전체", ...PLATFORMS] as PlatformFilter[]).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={platformFilter === value}
+                  onClick={() => setPlatformFilter(value)}
+                  className={`min-h-9 rounded-full px-3 py-1.5 text-sm font-bold ${
+                    platformFilter === value
+                      ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                      : "text-[var(--dim)]"
+                  }`}
+                >
+                  {value} {platformCount(value)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-3xl px-4 pb-10 pt-4">
@@ -219,10 +258,12 @@ export default function PortfolioHome({
                 </p>
               )}
             </div>
-            {products.length === 0 && (
+            {visibleProducts.length === 0 && (
               <div className="py-12 text-center">
                 <p className="text-lg font-bold text-[var(--text)]">
-                  아직 등록된 작업이 없어요
+                  {platformFilter === "전체"
+                    ? "아직 등록된 작업이 없어요"
+                    : `${platformFilter} 계열에 아직 등록된 작업이 없어요`}
                 </p>
                 {isMaster ? (
                   <>
@@ -245,9 +286,9 @@ export default function PortfolioHome({
                 )}
               </div>
             )}
-            {products.length > 0 && (
+            {visibleProducts.length > 0 && (
               <div className="grid gap-4 sm:grid-cols-2">
-                {products.map((p) => (
+                {visibleProducts.map((p) => (
                   <ProductCard
                     key={p.id}
                     product={p}

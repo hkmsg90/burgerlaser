@@ -29,10 +29,13 @@ export function parseItemHash(): number | null {
   }
 }
 
-/** 포트폴리오 항목 하나에 대한 의뢰 요청문. */
+/** 포트폴리오 항목 하나에 대한 의뢰 요청문.
+ * serialRequest: 손님이 원하는 총번. 비어 있지 않으면
+ * "총번요청 : <총번>" 줄이 요청문에 들어간다. */
 export function buildInquiryText(
   product: Product,
   customer: Customer | null,
+  serialRequest?: string,
 ): string {
   const lines = [
     "[각인 의뢰 요청]",
@@ -53,6 +56,10 @@ export function buildInquiryText(
         .join(" / ");
       lines.push(`- ${m.position}: ${m.text}${extras ? ` (${extras})` : ""}`);
     }
+  }
+  const serial = (serialRequest ?? "").trim();
+  if (serial) {
+    lines.push(`총번요청 : ${serial}`);
   }
   lines.push("이 작업과 같은 각인을 의뢰하고 싶어요. 상담 부탁드려요.");
   if (customer) {

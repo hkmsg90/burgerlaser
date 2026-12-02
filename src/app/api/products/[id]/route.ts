@@ -16,6 +16,7 @@ import {
   MAX_PHOTOS_PER_PRODUCT,
   imageInputSchema,
   markingSchema,
+  platformSchema,
   productStatusSchema,
   type ProductPhoto,
 } from "@/lib/types";
@@ -25,6 +26,7 @@ export const dynamic = "force-dynamic";
 const updateProductSchema = z.object({
   name: z.string().trim().min(1, "품목명을 입력해 주세요.").max(120),
   category: z.string().trim().max(60).default(""),
+  platform: platformSchema.default("AR"),
   price: z.number().int().min(0).max(100_000_000).nullable().default(null),
   description: z.string().trim().max(1000).default(""),
   // 새 방식: 유지할 기존 사진 경로(보여줄 순서대로) + 새로 올릴 사진.
@@ -45,7 +47,7 @@ const updateProductSchema = z.object({
 });
 
 const SELECT_COLS =
-  "id, name, category, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at";
+  "id, name, category, platform, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at";
 
 async function findProduct(id: number): Promise<ProductRow | null> {
   const { data } = await db()
@@ -148,6 +150,7 @@ export async function PATCH(
         .update({
           name: args.name,
           category: args.category,
+          platform: args.platform,
           price: args.price,
           description: args.description,
           photo_path: nextPhotos[0]?.path ?? null,

@@ -5,7 +5,9 @@ import { PRODUCTS_BUCKET, getSupabaseAdmin, productPhotoUrl } from "./supabase";
 import {
   parseMarkings,
   parsePhotos,
+  platformSchema,
   type ImagePayload,
+  type Platform,
   type Product,
   type ProductPhoto,
 } from "./types";
@@ -14,6 +16,7 @@ export type ProductRow = {
   id: number;
   name: string;
   category: string;
+  platform: string;
   price: number | null;
   description: string;
   photo_path: string | null;
@@ -44,10 +47,14 @@ export function toProductOut(
   const photoUrls = photos
     .map((p) => productPhotoUrl(p.path))
     .filter((u): u is string => u !== null);
+  const platformParsed = platformSchema.safeParse(row.platform);
   return {
     id: row.id,
     name: row.name,
     category: row.category,
+    platform: (platformParsed.success
+      ? platformParsed.data
+      : "AR") as Platform,
     description: row.description,
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
@@ -67,7 +74,7 @@ export async function listProductRows(
   let query = db
     .from("products")
     .select(
-      "id, name, category, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
+      "id, name, category, platform, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
     )
     .order("id", { ascending: false });
   if (!opts.includeHidden) {

@@ -11,9 +11,10 @@ import { useRouter } from "next/navigation";
 import type {
   ImagePayload,
   Marking,
+  Platform,
   Product,
 } from "@/lib/types";
-import { MAX_PHOTOS_PER_PRODUCT } from "@/lib/types";
+import { MAX_PHOTOS_PER_PRODUCT, PLATFORMS } from "@/lib/types";
 
 const POSITIONS = [
   "리시버 좌측",
@@ -91,6 +92,9 @@ export default function ProductForm({
   const router = useRouter();
   const [name, setName] = useState(product?.name ?? "");
   const [category, setCategory] = useState(product?.category ?? "");
+  const [platform, setPlatform] = useState<Platform>(
+    product?.platform ?? "AR",
+  );
   const [description, setDescription] = useState(product?.description ?? "");
   const [notes, setNotes] = useState(product?.notes ?? "");
   const [status, setStatus] = useState<"판매중" | "숨김">(
@@ -236,6 +240,7 @@ export default function ProductForm({
           body: JSON.stringify({
             name: name.trim(),
             category: category.trim(),
+            platform,
             price: null,
             description: description.trim(),
             keepPhotoPaths: keptPhotos.map((p) => p.path),
@@ -252,6 +257,7 @@ export default function ProductForm({
           body: JSON.stringify({
             name: name.trim(),
             category: category.trim(),
+            platform,
             price: null,
             description: description.trim(),
             photos: newPhotos.map((p) => p.payload),
@@ -443,6 +449,30 @@ export default function ProductForm({
           placeholder="예: 리시버, 슬라이드, 가스블럭"
           className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
         />
+      </div>
+
+      <div>
+        <label
+          htmlFor="pf-platform"
+          className="mb-1 block text-sm font-bold text-[var(--text)]"
+        >
+          계열 (하위 메뉴)
+        </label>
+        <select
+          id="pf-platform"
+          value={platform}
+          onChange={(e) => setPlatform(e.target.value as Platform)}
+          className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
+        >
+          {PLATFORMS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-[var(--dim)]">
+          포트폴리오 하위 메뉴에서 이 계열로 보여져요.
+        </p>
       </div>
 
       <div>
