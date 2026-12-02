@@ -86,6 +86,16 @@ export default function GuidePage() {
           <p className="mb-3 text-sm leading-relaxed text-[var(--dim)]">
             레이저 각인 공임 작업 안내입니다.
           </p>
+          <figure className="mb-4">
+            <img
+              src="/guide/deep-engraving.jpg"
+              alt="딥다크 각인 예시 — Daniel Defense DDM4 하부 리시버에 깊고 어둡게 박힌 각인"
+              className="w-full rounded-[var(--radius)]"
+            />
+            <figcaption className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              딥다크 각인 — 깊고 어둡게 선명하게 박힌 각인입니다
+            </figcaption>
+          </figure>
           <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-[var(--text)]">
             <li>
               고가의 제품, 디테일한 각인은 전문 업체에 의뢰해 주세요. 저는
@@ -180,6 +190,17 @@ export default function GuidePage() {
               불가합니다.
             </li>
           </ul>
+          <figure className="mt-4">
+            <img
+              src="/guide/marking.jpg"
+              alt="얕은 마킹 예시 — HK MP5 탄창에 박힌 작은 글자 마킹"
+              className="w-full rounded-[var(--radius)]"
+            />
+            <figcaption className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              얕은 마킹 — 모재가 노출돼 시간이 지나면 누렇게 녹이 슬거나
+              산화물이 생깁니다
+            </figcaption>
+          </figure>
         </section>
 
         <section
