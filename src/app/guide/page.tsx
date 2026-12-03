@@ -6,7 +6,11 @@
 //   묶고 중복을 제거했다. 원문은 페이지 아래 링크로 남겨뒀다.
 // - 주문·결제는 받지 않는다. 공임 신청은 카카오톡 오픈채팅으로 연결한다.
 import Link from "next/link";
+import { getCustomerSession, getMasterSession } from "@/lib/auth";
 import { KAKAO_OPEN_CHAT_URL } from "@/lib/inquiry";
+import SiteHeader from "@/components/SiteHeader";
+
+export const dynamic = "force-dynamic";
 
 const ARCA_ORIGINAL = "https://arca.live/b/airsoft2077/185027675";
 
@@ -23,9 +27,14 @@ function ApplyButton() {
   );
 }
 
-export default function GuidePage() {
+export default async function GuidePage() {
+  const [master, customer] = await Promise.all([
+    getMasterSession(),
+    getCustomerSession(),
+  ]);
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <SiteHeader active="guide" isMaster={!!master} customer={customer} />
       <main className="mx-auto max-w-3xl px-4 pb-10 pt-8">
         <h1 className="mb-1 text-xl font-black text-[var(--text)]">
           공임 안내사항

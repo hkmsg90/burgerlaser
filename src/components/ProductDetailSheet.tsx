@@ -1,4 +1,4 @@
-// 포트폴리오 상세 시트: 큰 사진과 각인 문구를 보여주고, 의뢰 요청문을
+// 포트폴리오 상세 시트: 큰 사진과 공임 비용을 보여주고, 의뢰 요청문을
 // 복사한 뒤 오픈카카오를 열어 붙여넣는 흐름을 안내한다.
 // 사이트 안에서 주문·결제는 받지 않는다.
 "use client";
@@ -10,7 +10,6 @@ import {
   KAKAO_OPEN_CHAT_URL,
 } from "@/lib/inquiry";
 import type { Customer, Product } from "@/lib/types";
-import MarkingList from "./MarkingList";
 import MasterProductActions from "./MasterProductActions";
 
 export default function ProductDetailSheet({
@@ -95,10 +94,12 @@ export default function ProductDetailSheet({
           )}
 
           <div className="mb-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3">
-            <p className="mb-2 text-sm font-semibold text-[var(--text)]">
-              각인 문구
+            <p className="text-sm font-semibold text-[var(--text)]">
+              공임 비용 :{" "}
+              {product.laborCost != null
+                ? `${product.laborCost.toLocaleString("ko-KR")} KRW`
+                : "상담 후 안내"}
             </p>
-            <MarkingList markings={product.markings} />
           </div>
 
           <div className="space-y-3">

@@ -47,19 +47,6 @@ export function buildInquiryText(
     `항목 번호: #${product.id}`,
     `링크: ${itemDeepLink(product.id)}`,
   ];
-  if (product.markings.length > 0) {
-    lines.push("각인 문구:");
-    for (const m of product.markings) {
-      const extras = [
-        m.font,
-        m.sizeMm != null ? `${m.sizeMm}mm` : "",
-        m.direction,
-      ]
-        .filter(Boolean)
-        .join(" / ");
-      lines.push(`- ${m.position}: ${m.text}${extras ? ` (${extras})` : ""}`);
-    }
-  }
   const serial = (serialRequest ?? "").trim();
   if (serial) {
     lines.push(`총번요청 : ${serial}`);

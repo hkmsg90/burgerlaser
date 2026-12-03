@@ -15,7 +15,6 @@ import {
 import {
   MAX_PHOTOS_PER_PRODUCT,
   imageInputSchema,
-  markingSchema,
   platformSchema,
   productStatusSchema,
   type ProductPhoto,
@@ -41,13 +40,12 @@ const updateProductSchema = z.object({
     .optional(),
   newPhoto: imageInputSchema.nullable().default(null),
   removePhoto: z.boolean().default(false),
-  markings: z.array(markingSchema).max(30).default([]),
   notes: z.string().trim().max(1000).default(""),
   status: productStatusSchema,
 });
 
 const SELECT_COLS =
-  "id, name, category, platform, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at";
+  "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, status, created_at";
 
 async function findProduct(id: number): Promise<ProductRow | null> {
   const { data } = await db()
@@ -156,7 +154,6 @@ export async function PATCH(
           photo_path: nextPhotos[0]?.path ?? null,
           photo_mime: nextPhotos[0]?.mime ?? null,
           photos: nextPhotos,
-          markings: args.markings,
           notes: args.notes,
           status: args.status,
           updated_at: new Date().toISOString(),

@@ -13,7 +13,6 @@ import {
 import {
   MAX_PHOTOS_PER_PRODUCT,
   imageInputSchema,
-  markingSchema,
   platformSchema,
 } from "@/lib/types";
 
@@ -30,7 +29,6 @@ const createProductSchema = z.object({
   // 사진 여러 장 (최대 6장). 예전 한 장짜리 photo 필드도 받는다.
   photos: z.array(imageInputSchema).max(MAX_PHOTOS_PER_PRODUCT).default([]),
   photo: imageInputSchema.nullable().default(null),
-  markings: z.array(markingSchema).max(30).default([]),
   notes: z.string().trim().max(1000).default(""),
 });
 
@@ -82,12 +80,11 @@ export async function POST(req: NextRequest) {
           photo_path: stored[0]?.path ?? null,
           photo_mime: stored[0]?.mime ?? null,
           photos: stored,
-          markings: args.markings,
           notes: args.notes,
           status: "판매중",
         })
         .select(
-          "id, name, category, platform, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
+          "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, status, created_at",
         )
         .single();
       if (error || !data) {

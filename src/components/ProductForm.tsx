@@ -1,46 +1,12 @@
 // 품목 등록·수정 폼 (운영자만).
-// - 작업 사진 수동 업로드 → AI가 각인 문구를 자동 추천해 폼을 채운다
-//   (키는 서버에 설정돼 있을 때만 동작, 없으면 직접 입력).
-// - 사진에서 읽을 수 없는 문구는 지어내지 않는다. 추천이 비어 있으면
-//   "확인 불가"로 표시하고 직접 입력하게 한다.
-// - 저장하면 포트폴리오 최상단에 바로 올라간다. 가격은 받지 않는다.
+// - 작업 사진, 브랜드, 계열, 공임 비용을 입력한다.
+// - 저장하면 포트폴리오 최상단에 바로 올라간다.
 "use client";
 
 import { useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import type {
-  ImagePayload,
-  Marking,
-  Platform,
-  Product,
-} from "@/lib/types";
+import type { ImagePayload, Platform, Product } from "@/lib/types";
 import { MAX_PHOTOS_PER_PRODUCT, PLATFORMS } from "@/lib/types";
-
-const POSITIONS = [
-  "리시버 좌측",
-  "리시버 우측",
-  "상부 리시버",
-  "볼트 캐리어",
-  "총열",
-  "가스블럭",
-  "슬라이드",
-  "셀렉터",
-  "기타",
-];
-
-type SuggestResponse = {
-  itemName: string;
-  category: string;
-  summary: string;
-  markings: {
-    position: string;
-    text: string;
-    font: string;
-    sizeMm: number | null;
-    direction: string;
-  }[];
-  unreadable: boolean;
-};
 
 // 사진은 JPEG(최대 1600px)로 정규화한다. AI 추천(JPG/PNG만 읽음)이
 // 어떤 사진에서도 동작하게 하기 위해서다. 브라우저가 사진을 못 읽으면
@@ -100,8 +66,8 @@ export default function ProductForm({
   const [status, setStatus] = useState<"판매중" | "숨김">(
     product?.status ?? "판매중",
   );
-  const [markings, setMarkings] = useState<Marking[]>(
-    product?.markings ?? [],
+  const [laborCost, setLaborCost] = useState(
+    product?.laborCost != null ? String(product.laborCost) : "",
   );
   // 유지할 기존 사진 (Storage 경로 + 보여줄 URL, 순서대로).
   const [keptPhotos, setKeptPhotos] = useState<
@@ -118,58 +84,9 @@ export default function ProductForm({
   >([]);
   const totalPhotos = keptPhotos.length + newPhotos.length;
   const canAddMore = totalPhotos < MAX_PHOTOS_PER_PRODUCT;
-  // AI 추천은 새로 올린 첫 번째 사진을 기준으로 한다.
-  const firstNewPhoto = newPhotos[0]?.payload ?? null;
-  const [aiSummary, setAiSummary] = useState("");
-  const [aiUnreadable, setAiUnreadable] = useState(false);
-  const [suggesting, setSuggesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  const requestSuggest = async (image: ImagePayload, itemHint: string) => {
-    setSuggesting(true);
-    setAiUnreadable(false);
-    try {
-      const data = (await apiJson("/api/suggest-markings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image, itemHint }),
-      })) as unknown as SuggestResponse;
-      if (!name.trim() && data.itemName) setName(data.itemName);
-      if (!category.trim() && data.category) setCategory(data.category);
-      const suggested: Marking[] = data.markings.map((m) => ({
-        position: m.position || "기타",
-        text: m.text,
-        font: m.font,
-        sizeMm: m.sizeMm,
-        direction: m.direction,
-        aiSuggested: true,
-      }));
-      if (data.unreadable) {
-        setAiUnreadable(true);
-        setAiSummary(
-          data.summary || "사진에서 각인 문구를 확인할 수 없어요.",
-        );
-      } else {
-        setMarkings((prev) => {
-          const untouched =
-            prev.length === 0 || prev.every((m) => m.aiSuggested);
-          return untouched ? suggested : [...prev, ...suggested];
-        });
-        setAiSummary(data.summary);
-      }
-      setFormError("");
-    } catch (error) {
-      // AI 추천이 안 돼도 폼은 그대로 쓸 수 있다. 문구는 직접 입력한다.
-      setFormError(
-        `AI 추천을 받지 못했어요: ${error instanceof Error ? error.message : String(error)} 문구는 직접 입력할 수 있어요.`,
-      );
-    } finally {
-      setSuggesting(false);
-    }
-  };
-
   const handlePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
@@ -183,10 +100,6 @@ export default function ProductForm({
       preview: URL.createObjectURL(file),
     }));
     setNewPhotos((prev) => [...prev, ...withPreviews]);
-    // AI 추천은 첫 사진을 기준으로 한 번만 자동 실행된다.
-    if (totalPhotos === 0 && withPreviews[0]) {
-      void requestSuggest(withPreviews[0].payload, name.trim());
-    }
   };
 
   const removeKeptPhoto = (path: string) => {
@@ -201,33 +114,18 @@ export default function ProductForm({
     });
   };
 
-  const updateMarking = (index: number, patch: Partial<Marking>) => {
-    setMarkings((prev) =>
-      prev.map((m, i) => (i === index ? { ...m, ...patch } : m)),
-    );
-  };
-
-  const addMarking = () => {
-    setMarkings((prev) => [
-      ...prev,
-      {
-        position: "기타",
-        text: "",
-        font: "",
-        sizeMm: null,
-        direction: "",
-        aiSuggested: false,
-      },
-    ]);
-  };
-
-  const removeMarking = (index: number) => {
-    setMarkings((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const handleSave = async () => {
     if (!name.trim()) {
       setFormError("품목명을 입력해 주세요.");
+      return;
+    }
+    const laborCostValue =
+      laborCost.trim() === "" ? null : Number(laborCost.replaceAll(",", ""));
+    if (
+      laborCostValue != null &&
+      (!Number.isSafeInteger(laborCostValue) || laborCostValue < 0)
+    ) {
+      setFormError("공임 비용은 0 이상의 정수(KRW)로 입력해 주세요.");
       return;
     }
     setFormError("");
@@ -241,11 +139,10 @@ export default function ProductForm({
             name: name.trim(),
             category: category.trim(),
             platform,
-            price: null,
+            price: laborCostValue,
             description: description.trim(),
             keepPhotoPaths: keptPhotos.map((p) => p.path),
             newPhotos: newPhotos.map((p) => p.payload),
-            markings,
             notes: notes.trim(),
             status,
           }),
@@ -258,10 +155,9 @@ export default function ProductForm({
             name: name.trim(),
             category: category.trim(),
             platform,
-            price: null,
+            price: laborCostValue,
             description: description.trim(),
             photos: newPhotos.map((p) => p.payload),
-            markings,
             notes: notes.trim(),
           }),
         });
@@ -388,35 +284,11 @@ export default function ProductForm({
               지우고 다시 추가할 수 있어요.
             </p>
           )}
-          {firstNewPhoto && (
-            <button
-              type="button"
-              disabled={suggesting}
-              onClick={() => void requestSuggest(firstNewPhoto, name.trim())}
-              className="min-h-11 rounded-[var(--radius)] border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-50"
-            >
-              {suggesting ? "AI 분석 중…" : "AI 문구 추천 다시 받기"}
-            </button>
-          )}
         </div>
         <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
           사진은 순서대로 보여지고, 첫 번째 사진이 목록의 대표 사진이 돼요.
           상세 화면에서는 사진 사이에 한 줄씩 간격을 두고 보여줘요.
         </p>
-        {aiSummary && (
-          <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-            AI: {aiSummary}
-          </p>
-        )}
-        {aiUnreadable && (
-          <p
-            role="alert"
-            className="mt-2 text-sm font-semibold text-[var(--accent)]"
-          >
-            사진에서 각인 문구를 확인할 수 없어요 — 확인 불가. 아래 문구는
-            직접 입력해 주세요.
-          </p>
-        )}
       </div>
 
       <div>
@@ -440,13 +312,13 @@ export default function ProductForm({
           htmlFor="pf-category"
           className="mb-1 block text-sm font-bold text-[var(--text)]"
         >
-          분류
+          브랜드
         </label>
         <input
           id="pf-category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder="예: 리시버, 슬라이드, 가스블럭"
+          placeholder="예: KAC, Daniel Defense, Colt"
           className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
         />
       </div>
@@ -477,6 +349,27 @@ export default function ProductForm({
 
       <div>
         <label
+          htmlFor="pf-labor-cost"
+          className="mb-1 block text-sm font-bold text-[var(--text)]"
+        >
+          공임 비용 (KRW)
+        </label>
+        <input
+          id="pf-labor-cost"
+          inputMode="numeric"
+          value={laborCost}
+          onChange={(e) => setLaborCost(e.target.value)}
+          placeholder="예: 100000"
+          className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
+        />
+        <p className="mt-1 text-xs text-[var(--dim)]">
+          상세 화면에 공임 비용으로 표시돼요. 비워 두면 상담 후 안내로
+          표시됩니다.
+        </p>
+      </div>
+
+      <div>
+        <label
           htmlFor="pf-description"
           className="mb-1 block text-sm font-bold text-[var(--text)]"
         >
@@ -490,107 +383,6 @@ export default function ProductForm({
           placeholder="작업에 대한 간단한 설명 (손님에게 보입니다)"
           className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
         />
-      </div>
-
-      <div>
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-sm font-bold text-[var(--text)]">
-            각인 문구
-          </span>
-          <button
-            type="button"
-            onClick={addMarking}
-            className="min-h-9 rounded-[var(--radius)] border border-[var(--border)] px-3 py-1 text-sm font-semibold text-[var(--text)]"
-          >
-            + 문구 추가
-          </button>
-        </div>
-        {markings.length === 0 && (
-          <p className="text-sm text-[var(--dim)]">
-            아직 문구가 없어요. 사진을 올리면 AI가 추천하고, 직접 추가할 수도
-            있어요.
-          </p>
-        )}
-        <div className="space-y-3">
-          {markings.map((m, i) => (
-            <div
-              key={i}
-              className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <select
-                  aria-label="각인 위치"
-                  value={m.position}
-                  onChange={(e) =>
-                    updateMarking(i, { position: e.target.value })
-                  }
-                  className="min-h-11 flex-1 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-sm text-[var(--text)]"
-                >
-                  {POSITIONS.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                  {!POSITIONS.includes(m.position) && (
-                    <option value={m.position}>{m.position}</option>
-                  )}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => removeMarking(i)}
-                  aria-label="이 문구 지우기"
-                  className="min-h-11 min-w-11 rounded-full border border-[var(--border)] text-[var(--dim)]"
-                >
-                  ✕
-                </button>
-              </div>
-              <input
-                aria-label="각인 문구"
-                value={m.text}
-                onChange={(e) => updateMarking(i, { text: e.target.value })}
-                placeholder={
-                  m.aiSuggested ? "확인 불가 — 직접 입력" : "새길 문구"
-                }
-                className="mb-2 min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--text)]"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  aria-label="폰트"
-                  value={m.font}
-                  onChange={(e) => updateMarking(i, { font: e.target.value })}
-                  placeholder="폰트 (선택)"
-                  className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
-                />
-                <input
-                  aria-label="크기(mm)"
-                  type="number"
-                  min={0}
-                  step="0.1"
-                  value={m.sizeMm ?? ""}
-                  onChange={(e) =>
-                    updateMarking(i, {
-                      sizeMm: e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                  placeholder="크기 mm (선택)"
-                  className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
-                />
-              </div>
-              <input
-                aria-label="방향 주의"
-                value={m.direction}
-                onChange={(e) => updateMarking(i, { direction: e.target.value })}
-                placeholder="방향 주의 (예: 총구 방향 기준 정방향)"
-                className="mt-2 min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
-              />
-              {m.aiSuggested && (
-                <p className="mt-1 text-xs text-[var(--dim)]">
-                  AI 추천 — 확인하고 필요하면 고쳐 주세요.
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
       </div>
 
       <div>

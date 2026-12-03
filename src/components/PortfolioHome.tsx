@@ -15,6 +15,7 @@ import { PLATFORMS } from "@/lib/types";
 import ProductCard from "./ProductCard";
 import ProductDetailSheet from "./ProductDetailSheet";
 import ProductForm from "./ProductForm";
+import SiteHeader from "./SiteHeader";
 
 type Tab = "products" | "register";
 type PlatformFilter = "전체" | Platform;
@@ -23,29 +24,54 @@ export default function PortfolioHome({
   initialProducts,
   isMaster,
   customer,
+  initialTab = "products",
 }: {
   initialProducts: Product[];
   isMaster: boolean;
   customer: Customer | null;
+  initialTab?: Tab;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("products");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [editing, setEditing] = useState<Product | null>(null);
   const [viewing, setViewing] = useState<Product | null>(null);
   const [products, setProducts] = useState<Product[]>(initialProducts);
   // 포트폴리오 하위 메뉴: 계열 선택. "전체"면 모든 계열을 보여준다.
   const [platformFilter, setPlatformFilter] =
     useState<PlatformFilter>("전체");
+  const [brandFilter, setBrandFilter] = useState("전체 브랜드");
 
-  const visibleProducts =
+  const platformProducts =
     platformFilter === "전체"
       ? products
       : products.filter((p) => p.platform === platformFilter);
+  const brandOptions = Array.from(
+    platformProducts.reduce((counts, product) => {
+      const brand = product.category.trim() || "브랜드 미확인";
+      counts.set(brand, (counts.get(brand) ?? 0) + 1);
+      return counts;
+    }, new Map<string, number>()),
+  ).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
+  const visibleProducts =
+    brandFilter === "전체 브랜드"
+      ? platformProducts
+      : platformProducts.filter(
+          (p) => (p.category.trim() || "브랜드 미확인") === brandFilter,
+        );
 
   const platformCount = (value: PlatformFilter) =>
     value === "전체"
       ? products.length
       : products.filter((p) => p.platform === value).length;
+
+  useEffect(() => {
+    if (
+      brandFilter !== "전체 브랜드" &&
+      !brandOptions.some(([brand]) => brand === brandFilter)
+    ) {
+      setBrandFilter("전체 브랜드");
+    }
+  }, [brandFilter, brandOptions]);
 
   // 서버에서 새로 받아온 목록으로 동기화 (품목 저장·삭제 후 router.refresh() 경유)
   useEffect(() => {
@@ -129,119 +155,80 @@ export default function PortfolioHome({
     [closeProduct, editing, router, viewing],
   );
 
-  const handleMasterLogout = async () => {
-    await fetch("/api/auth/master", { method: "DELETE" }).catch(() => undefined);
-    router.refresh();
-  };
-
-  const handleCustomerLogout = async () => {
-    await fetch("/api/auth/customer/logout", { method: "POST" }).catch(
-      () => undefined,
-    );
-    router.refresh();
-  };
-
-  const tabButton = (value: Tab, label: string) => (
-    <button
-      type="button"
-      aria-pressed={tab === value}
-      onClick={() => setTab(value)}
-      className={`min-h-11 flex-1 rounded-full px-3 py-2 text-sm font-bold ${
-        tab === value
-          ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-          : "text-[var(--dim)]"
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]">
-        <div className="mx-auto flex max-w-3xl items-center gap-1 px-3 py-2">
-          <nav aria-label="주요 메뉴" className="flex flex-1 gap-1">
-            {tabButton("products", "포트폴리오")}
-            {isMaster &&
-              tabButton("register", editing ? "품목 수정" : "품목 등록")}
-            <Link
-              href="/guide"
-              className="min-h-11 flex-1 rounded-full px-3 py-2 text-center text-sm font-bold text-[var(--dim)]"
-            >
-              공임 안내
-            </Link>
-            {customer && (
-              <Link
-                href="/my"
-                className="min-h-11 flex-1 rounded-full px-3 py-2 text-center text-sm font-bold text-[var(--dim)]"
-              >
-                내 정보
-              </Link>
-            )}
-          </nav>
-          {isMaster ? (
-            <button
-              type="button"
-              onClick={() => void handleMasterLogout()}
-              className="min-h-11 shrink-0 rounded-full px-3 py-2 text-sm font-semibold text-[var(--dim)]"
-            >
-              운영자 로그아웃
-            </button>
-          ) : customer ? (
-            <span className="flex shrink-0 items-center gap-1">
-              <span className="hidden px-1 text-sm font-semibold text-[var(--dim)] sm:inline">
-                {customer.name}님
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleCustomerLogout()}
-                className="min-h-11 rounded-full px-3 py-2 text-sm font-semibold text-[var(--dim)]"
-              >
-                로그아웃
-              </button>
-            </span>
-          ) : (
-            <span className="flex shrink-0 items-center gap-1">
-              <Link
-                href="/login"
-                className="min-h-11 rounded-full px-3 py-2 text-sm font-bold text-[var(--text)]"
-              >
-                로그인
-              </Link>
-              <Link
-                href="/login?mode=signup"
-                className="min-h-11 rounded-full px-3 py-2 text-sm font-bold text-[var(--accent)]"
-              >
-                회원가입
-              </Link>
-            </span>
-          )}
-        </div>
+      <SiteHeader
+        active="portfolio"
+        isMaster={isMaster}
+        customer={customer}
+        tab={tab}
+        editing={!!editing}
+        onSelectTab={setTab}
+      >
         {tab === "products" && (
-          <div className="border-t border-[var(--border)]">
-            <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-1 px-3 py-2.5">
-              <span className="mr-1 shrink-0 text-xs font-bold text-[var(--dim)]">
-                계열
-              </span>
-              {(["전체", ...PLATFORMS] as PlatformFilter[]).map((value) => (
+          <>
+            <div className="border-t border-[var(--border)]">
+              <div className="mx-auto flex max-w-3xl flex-nowrap items-center gap-1 overflow-x-auto px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <span className="mr-1 shrink-0 text-xs font-bold text-[var(--dim)]">
+                  계열
+                </span>
+                {(["전체", ...PLATFORMS] as PlatformFilter[]).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={platformFilter === value}
+                    onClick={() => {
+                      setPlatformFilter(value);
+                      setBrandFilter("전체 브랜드");
+                    }}
+                    className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${
+                      platformFilter === value
+                        ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                        : "text-[var(--dim)]"
+                    }`}
+                  >
+                    {value} {platformCount(value)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-[var(--border)]">
+              <div className="mx-auto flex max-w-3xl flex-nowrap items-center gap-1 overflow-x-auto px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <span className="mr-1 shrink-0 text-xs font-bold text-[var(--dim)]">
+                  브랜드
+                </span>
                 <button
-                  key={value}
                   type="button"
-                  aria-pressed={platformFilter === value}
-                  onClick={() => setPlatformFilter(value)}
-                  className={`min-h-9 rounded-full px-3 py-1.5 text-sm font-bold ${
-                    platformFilter === value
+                  aria-pressed={brandFilter === "전체 브랜드"}
+                  onClick={() => setBrandFilter("전체 브랜드")}
+                  className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${
+                    brandFilter === "전체 브랜드"
                       ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                       : "text-[var(--dim)]"
                   }`}
                 >
-                  {value} {platformCount(value)}
+                  전체 브랜드 {platformProducts.length}
                 </button>
-              ))}
+                {brandOptions.map(([brand, count]) => (
+                  <button
+                    key={brand}
+                    type="button"
+                    aria-pressed={brandFilter === brand}
+                    onClick={() => setBrandFilter(brand)}
+                    className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${
+                      brandFilter === brand
+                        ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                        : "text-[var(--dim)]"
+                    }`}
+                  >
+                    {brand} {count}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          </>
         )}
-      </header>
+      </SiteHeader>
 
       <main className="mx-auto max-w-3xl px-4 pb-10 pt-4">
         {tab === "products" && (
@@ -282,9 +269,11 @@ export default function PortfolioHome({
             {visibleProducts.length === 0 && (
               <div className="py-12 text-center">
                 <p className="text-lg font-bold text-[var(--text)]">
-                  {platformFilter === "전체"
-                    ? "아직 등록된 작업이 없어요"
-                    : `${platformFilter} 계열에 아직 등록된 작업이 없어요`}
+                  {brandFilter !== "전체 브랜드"
+                    ? `${brandFilter} 브랜드에 아직 등록된 작업이 없어요`
+                    : platformFilter === "전체"
+                      ? "아직 등록된 작업이 없어요"
+                      : `${platformFilter} 계열에 아직 등록된 작업이 없어요`}
                 </p>
                 {isMaster ? (
                   <>
@@ -330,8 +319,8 @@ export default function PortfolioHome({
               {editing ? "품목 수정" : "새 품목 등록"}
             </h2>
             <p className="mb-4 text-sm text-[var(--dim)]">
-              작업 사진을 올리면 AI가 각인 문구를 자동으로 채워요. 저장하면
-              포트폴리오에 바로 올라갑니다.
+              작업 사진과 공임 비용을 입력해 저장하면 포트폴리오에 바로
+              올라갑니다.
             </p>
             <ProductForm
               key={editing?.id ?? "new"}

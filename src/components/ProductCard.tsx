@@ -1,9 +1,8 @@
-// 포트폴리오 카드 1개: 사진 + 이름 + 분류 + 각인 문구 + 상세 검토 버튼.
-// 총번 선택과 의뢰문 복사는 상세 화면에서만 한다. 가격은 표시하지 않는다.
+// 포트폴리오 카드 1개: 사진 + 이름 + 브랜드 + 상세 검토 버튼.
+// 총번 선택, 공임 비용 확인과 의뢰문 복사는 상세 화면에서만 한다.
 "use client";
 
 import type { Product } from "@/lib/types";
-import MarkingList from "./MarkingList";
 import MasterProductActions from "./MasterProductActions";
 
 export default function ProductCard({
@@ -68,9 +67,6 @@ export default function ProductCard({
         {product.description && (
           <p className="mt-1 text-sm text-[var(--dim)]">{product.description}</p>
         )}
-        <div className="mt-3 border-t border-[var(--border)] pt-3">
-          <MarkingList markings={product.markings} />
-        </div>
         <button
           type="button"
           onClick={() => onView(product)}

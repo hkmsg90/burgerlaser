@@ -8,7 +8,11 @@ import PortfolioHome from "@/components/PortfolioHome";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ register?: string }>;
+}) {
   const [master, customer] = await Promise.all([
     getMasterSession(),
     getCustomerSession(),
@@ -24,11 +28,16 @@ export default async function HomePage() {
     products = [];
   }
 
+  const initialTab =
+    master && (await searchParams).register === "1"
+      ? "register"
+      : "products";
   return (
     <PortfolioHome
       initialProducts={products}
       isMaster={!!master}
       customer={customer}
+      initialTab={initialTab}
     />
   );
 }

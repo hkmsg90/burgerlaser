@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRODUCTS_BUCKET, getSupabaseAdmin, productPhotoUrl } from "./supabase";
 import {
-  parseMarkings,
   parsePhotos,
   platformSchema,
   type ImagePayload,
@@ -22,7 +21,6 @@ export type ProductRow = {
   photo_path: string | null;
   photo_mime: string | null;
   photos: unknown;
-  markings: unknown;
   notes: string;
   status: "판매중" | "숨김";
   created_at: string;
@@ -59,7 +57,7 @@ export function toProductOut(
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoPaths: photos.map((p) => p.path),
-    markings: parseMarkings(row.markings),
+    laborCost: row.price,
     // 작업 메모는 손님에게 보이지 않는다.
     notes: opts.isMaster ? row.notes : "",
     status: row.status,
@@ -74,7 +72,7 @@ export async function listProductRows(
   let query = db
     .from("products")
     .select(
-      "id, name, category, platform, price, description, photo_path, photo_mime, photos, markings, notes, status, created_at",
+      "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, status, created_at",
     )
     .order("id", { ascending: false });
   if (!opts.includeHidden) {
