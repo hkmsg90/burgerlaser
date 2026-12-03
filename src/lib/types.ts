@@ -33,11 +33,11 @@ export function parsePhotos(json: unknown): ProductPhoto[] {
 export const MAX_PHOTOS_PER_PRODUCT = 6;
 
 // --- 포트폴리오 계열 (하위 메뉴) ---
-// AR / PISTOL / OPTICS / Others — 드라이브 포트폴리오 폴더와 같은 구분.
+// AK / AR / PISTOL / OPTICS / Others — 드라이브 포트폴리오 폴더와 같은 구분.
 // category는 브랜드(예: KAC, Daniel Defense)이고, platform은 계열이다.
-export const platformSchema = z.enum(["AR", "PISTOL", "OPTICS", "Others"]);
+export const platformSchema = z.enum(["AK", "AR", "PISTOL", "OPTICS", "Others"]);
 export type Platform = z.infer<typeof platformSchema>;
-export const PLATFORMS: Platform[] = ["AR", "PISTOL", "OPTICS", "Others"];
+export const PLATFORMS: Platform[] = ["AK", "AR", "PISTOL", "OPTICS", "Others"];
 
 // --- 포트폴리오 품목 (화면에 내보내는 형태) ---
 export const productStatusSchema = z.enum(["판매중", "숨김"]);

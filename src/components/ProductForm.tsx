@@ -328,7 +328,7 @@ export default function ProductForm({
           htmlFor="pf-platform"
           className="mb-1 block text-sm font-bold text-[var(--text)]"
         >
-          계열 (하위 메뉴)
+          대구분
         </label>
         <select
           id="pf-platform"
@@ -343,7 +343,7 @@ export default function ProductForm({
           ))}
         </select>
         <p className="mt-1 text-xs text-[var(--dim)]">
-          포트폴리오 하위 메뉴에서 이 계열로 보여져요.
+          포트폴리오 대구분 메뉴에서 이 구분으로 보여져요.
         </p>
       </div>
 
