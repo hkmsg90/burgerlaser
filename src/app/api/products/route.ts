@@ -97,6 +97,20 @@ export async function POST(req: NextRequest) {
       // 표시 번호를 안 주면 같은 대구분 블록의 맨 뒤에 끼워 넣어
       // AR → AK → PISTOL → OPTICS → Others 순서가 유지되게 한다.
       let targetNo = args.displayNo;
+      // 공임 비용이 입력된 새 품목은 같은 대구분에서 비용 입력된
+      // 품목들 바로 뒤에 들어간다.
+      if (targetNo == null && args.price != null) {
+        const { data: lastCost } = await db()
+          .from("products")
+          .select("sort_order")
+          .eq("platform", args.platform)
+          .neq("id", data.id)
+          .not("price", "is", null)
+          .order("sort_order", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lastCost) targetNo = lastCost.sort_order + 1;
+      }
       if (targetNo == null) {
         const { data: lastOfPlatform } = await db()
           .from("products")
