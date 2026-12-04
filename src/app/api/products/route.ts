@@ -109,7 +109,20 @@ export async function POST(req: NextRequest) {
           .order("sort_order", { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (lastCost) targetNo = lastCost.sort_order + 1;
+        if (lastCost) {
+          targetNo = lastCost.sort_order + 1;
+        } else {
+          // 그 대구분에서 첫 비용 입력 품목이면 대구분 맨 앞에 들어간다.
+          const { data: firstOfPlatform } = await db()
+            .from("products")
+            .select("sort_order")
+            .eq("platform", args.platform)
+            .neq("id", data.id)
+            .order("sort_order", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          if (firstOfPlatform) targetNo = firstOfPlatform.sort_order;
+        }
       }
       if (targetNo == null) {
         const { data: lastOfPlatform } = await db()
