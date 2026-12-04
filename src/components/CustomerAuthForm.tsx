@@ -8,6 +8,8 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CONSENT_NOTICE } from "@/lib/privacy";
 import ConsentNotice from "./ConsentNotice";
+import AddressFields from "./AddressFields";
+import Link from "next/link";
 
 async function apiJson(input: string, init: RequestInit) {
   const res = await fetch(input, init);
@@ -185,53 +187,16 @@ export default function CustomerAuthForm({
 
       {mode === "signup" && (
         <>
-          <div>
-            <label
-              htmlFor="ca-postal"
-              className="mb-1 block text-sm font-bold text-[var(--text)]"
-            >
-              우편번호
-            </label>
-            <input
-              id="ca-postal"
-              value={postalCode}
-              onChange={(e) => setPostalCode(e.target.value)}
-              placeholder="예: 05510"
-              autoComplete="postal-code"
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="ca-address"
-              className="mb-1 block text-sm font-bold text-[var(--text)]"
-            >
-              물건 받을 주소
-            </label>
-            <input
-              id="ca-address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="예: 올림픽로 333"
-              autoComplete="street-address"
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="ca-address-detail"
-              className="mb-1 block text-sm font-bold text-[var(--text)]"
-            >
-              상세주소
-            </label>
-            <input
-              id="ca-address-detail"
-              value={addressDetail}
-              onChange={(e) => setAddressDetail(e.target.value)}
-              placeholder="예: 101동 101호"
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
-            />
-          </div>
+          <AddressFields
+            idPrefix="ca"
+            postalCode={postalCode}
+            address={address}
+            addressDetail={addressDetail}
+            onPostalCodeChange={setPostalCode}
+            onAddressChange={setAddress}
+            onAddressDetailChange={setAddressDetail}
+            inputClassName="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
+          />
           <ConsentNotice />
           <label className="flex items-start gap-2 text-sm text-[var(--text)]">
             <input
@@ -266,6 +231,7 @@ export default function CustomerAuthForm({
       </button>
 
       {mode === "login" && (
+        <>
         <p className="text-center text-sm text-[var(--dim)]">
           아직 계정이 없으세요?{" "}
           <button
@@ -276,6 +242,12 @@ export default function CustomerAuthForm({
             회원가입하기
           </button>
         </p>
+        <p className="text-center text-xs text-[var(--dim)]">
+          <Link href="/master" className="underline">
+            운영자 로그인
+          </Link>
+        </p>
+        </>
       )}
     </form>
   );

@@ -3,6 +3,7 @@
 "use client";
 
 import { useState } from "react";
+import AddressFields from "./AddressFields";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Customer } from "@/lib/types";
@@ -134,48 +135,16 @@ export default function MyPageForm({ customer }: { customer: Customer }) {
               className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[var(--text)]"
             />
           </div>
-          <div>
-            <label
-              htmlFor="mp-postal"
-              className="mb-1 block text-sm font-bold text-[var(--text)]"
-            >
-              우편번호
-            </label>
-            <input
-              id="mp-postal"
-              value={postalCode}
-              onChange={(e) => setPostalCode(e.target.value)}
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[var(--text)]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="mp-address"
-              className="mb-1 block text-sm font-bold text-[var(--text)]"
-            >
-              물건 받을 주소
-            </label>
-            <input
-              id="mp-address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[var(--text)]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="mp-address-detail"
-              className="mb-1 block text-sm font-bold text-[var(--text)]"
-            >
-              상세주소
-            </label>
-            <input
-              id="mp-address-detail"
-              value={addressDetail}
-              onChange={(e) => setAddressDetail(e.target.value)}
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[var(--text)]"
-            />
-          </div>
+          <AddressFields
+            idPrefix="mp"
+            postalCode={postalCode}
+            address={address}
+            addressDetail={addressDetail}
+            onPostalCodeChange={setPostalCode}
+            onAddressChange={setAddress}
+            onAddressDetailChange={setAddressDetail}
+            inputClassName="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[var(--text)]"
+          />
           <p className="text-xs leading-relaxed text-[var(--dim)]">
             여기에 등록한 이름·연락처·주소는 의뢰 요청문에 자동으로 들어가고,
             작업 후 우체국 택배 발송에 쓰입니다.{" "}

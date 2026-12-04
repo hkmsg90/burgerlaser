@@ -2,7 +2,7 @@
 // - 헤더: 포트폴리오 / 품목 등록(운영자만) / 내 정보(손님만, /my 페이지로 이동)
 // - 히어로 카드: 3단계 의뢰 방법 안내
 // - 품목 그리드 + 상세 시트 + 딥링크(#item-<id>) 해시 처리
-// - 푸터: 개인정보처리방침(/privacy), 운영자 로그인(/master, 작은 링크)
+// - 푸터: 개인정보처리방침(/privacy), 공임 안내사항(/guide). 운영자 로그인은 로그인 화면 안에 있다.
 // - 로그아웃은 API 호출 후 화면 새로고침
 "use client";
 
@@ -348,14 +348,6 @@ export default function PortfolioHome({
           >
             공임 안내사항
           </Link>
-          {!isMaster && (
-            <Link
-              href="/master"
-              className="min-h-11 px-1 text-xs text-[var(--dim)]"
-            >
-              운영자 로그인
-            </Link>
-          )}
           {isMaster && (
             <span className="px-1 text-xs font-semibold text-[var(--accent)]">
               운영자 모드
