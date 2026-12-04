@@ -49,6 +49,14 @@ export default function SiteHeader({
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]">
       <div className="mx-auto flex max-w-3xl items-center gap-1 px-3 py-2">
+        <Link
+          href="/"
+          aria-label="메인 홈으로"
+          className="flex min-h-11 shrink-0 items-center rounded-full px-1"
+        >
+          {/* 임시 햄버거 로고 — 나중에 실제 로고 이미지로 교체 */}
+          <img src="/burger.svg" alt="" width={30} height={30} />
+        </Link>
         <nav aria-label="주요 메뉴" className="flex min-w-0 flex-1 gap-1">
           {onSelectTab ? (
             <button
