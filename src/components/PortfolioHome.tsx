@@ -16,6 +16,7 @@ import ProductCard from "./ProductCard";
 import ProductDetailSheet from "./ProductDetailSheet";
 import ProductForm from "./ProductForm";
 import SiteHeader from "./SiteHeader";
+import DragScrollRow from "./DragScrollRow";
 
 type Tab = "products" | "register";
 type PlatformFilter = "전체" | Platform;
@@ -168,7 +169,7 @@ export default function PortfolioHome({
         {tab === "products" && (
           <>
             <div className="border-t border-[var(--border)]">
-              <div className="mx-auto flex max-w-3xl flex-nowrap items-center gap-1 overflow-x-auto px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <DragScrollRow>
                 <span className="mr-1 shrink-0 text-xs font-bold text-[var(--dim)]">
                   계열
                 </span>
@@ -190,10 +191,10 @@ export default function PortfolioHome({
                     {value} {platformCount(value)}
                   </button>
                 ))}
-              </div>
+              </DragScrollRow>
             </div>
             <div className="border-t border-[var(--border)]">
-              <div className="mx-auto flex max-w-3xl flex-nowrap items-center gap-1 overflow-x-auto px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <DragScrollRow>
                 <span className="mr-1 shrink-0 text-xs font-bold text-[var(--dim)]">
                   브랜드
                 </span>
@@ -224,7 +225,7 @@ export default function PortfolioHome({
                     {brand} {count}
                   </button>
                 ))}
-              </div>
+              </DragScrollRow>
             </div>
           </>
         )}
