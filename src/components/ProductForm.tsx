@@ -3,7 +3,7 @@
 // - 저장하면 포트폴리오 최상단에 바로 올라간다.
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { ImagePayload, Platform, Product } from "@/lib/types";
 import { MAX_PHOTOS_PER_PRODUCT, PLATFORMS } from "@/lib/types";
@@ -72,21 +72,21 @@ export default function ProductForm({
   const [displayNo, setDisplayNo] = useState(
     product ? String(product.sortOrder) : "",
   );
-  // 유지할 기존 사진 (Storage 경로 + 보여줄 URL, 순서대로).
-  const [keptPhotos, setKeptPhotos] = useState<
-    { path: string; url: string }[]
-  >(() =>
+  // 사진 목록 (기존 사진과 새 사진을 한 줄로 섞어 순서를 조정한다).
+  // 첫 번째 사진이 대표 사진이다.
+  type PhotoItem =
+    | { kind: "kept"; path: string; url: string }
+    | { kind: "new"; payload: ImagePayload; preview: string };
+  const [photos, setPhotos] = useState<PhotoItem[]>(() =>
     (product?.photoPaths ?? []).map((path, i) => ({
+      kind: "kept" as const,
       path,
       url: product?.photoUrls[i] ?? "",
     })),
   );
-  // 이번에 새로 추가한 사진 (보낼 payload + 미리보기 URL).
-  const [newPhotos, setNewPhotos] = useState<
-    { payload: ImagePayload; preview: string }[]
-  >([]);
-  const totalPhotos = keptPhotos.length + newPhotos.length;
+  const totalPhotos = photos.length;
   const canAddMore = totalPhotos < MAX_PHOTOS_PER_PRODUCT;
+  const dragIndex = useRef<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -98,23 +98,40 @@ export default function ProductForm({
     const chosen = files.slice(0, Math.max(0, slots));
     if (chosen.length === 0) return;
     const payloads = await Promise.all(chosen.map(fileToImagePayload));
-    const withPreviews = chosen.map((file, i) => ({
+    const added: PhotoItem[] = chosen.map((file, i) => ({
+      kind: "new" as const,
       payload: payloads[i]!,
       preview: URL.createObjectURL(file),
     }));
-    setNewPhotos((prev) => [...prev, ...withPreviews]);
+    setPhotos((prev) => [...prev, ...added]);
   };
 
-  const removeKeptPhoto = (path: string) => {
-    setKeptPhotos((prev) => prev.filter((p) => p.path !== path));
-  };
-
-  const removeNewPhoto = (index: number) => {
-    setNewPhotos((prev) => {
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => {
       const target = prev[index];
-      if (target) URL.revokeObjectURL(target.preview);
+      if (target?.kind === "new") URL.revokeObjectURL(target.preview);
       return prev.filter((_, i) => i !== index);
     });
+  };
+
+  // 드래그로 사진 순서를 바꾼다 (마우스·터치 공통).
+  const handlePhotoPointerMove = (clientX: number, clientY: number) => {
+    const from = dragIndex.current;
+    if (from == null) return;
+    const el = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>("[data-photo-index]");
+    if (!el) return;
+    const to = Number(el.dataset.photoIndex);
+    if (!Number.isSafeInteger(to) || to === from) return;
+    setPhotos((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      if (!moved) return prev;
+      next.splice(to, 0, moved);
+      return next;
+    });
+    dragIndex.current = to;
   };
 
   const handleSave = async () => {
@@ -153,8 +170,21 @@ export default function ProductForm({
             platform,
             price: laborCostValue,
             description: description.trim(),
-            keepPhotoPaths: keptPhotos.map((p) => p.path),
-            newPhotos: newPhotos.map((p) => p.payload),
+            keepPhotoPaths: photos
+              .filter((p) => p.kind === "kept")
+              .map((p) => (p.kind === "kept" ? p.path : "")),
+            newPhotos: photos
+              .filter((p) => p.kind === "new")
+              .map((p) => (p.kind === "new" ? p.payload : null))
+              .filter((p) => p != null),
+            photoSequence: (() => {
+              let newIdx = 0;
+              return photos.map((p) =>
+                p.kind === "kept"
+                  ? { keep: p.path }
+                  : { newIndex: newIdx++ },
+              );
+            })(),
             notes: notes.trim(),
             displayNo: displayNoValue,
             status,
@@ -170,7 +200,10 @@ export default function ProductForm({
             platform,
             price: laborCostValue,
             description: description.trim(),
-            photos: newPhotos.map((p) => p.payload),
+            photos: photos
+              .filter((p) => p.kind === "new")
+              .map((p) => (p.kind === "new" ? p.payload : null))
+              .filter((p) => p != null),
             notes: notes.trim(),
             displayNo: displayNoValue,
           }),
@@ -227,12 +260,32 @@ export default function ProductForm({
           </div>
         ) : (
           <div className="mb-2 grid grid-cols-3 gap-2">
-            {keptPhotos.map((p, i) => (
-              <div key={p.path} className="relative">
+            {photos.map((p, i) => (
+              <div
+                key={p.kind === "kept" ? p.path : p.preview}
+                data-photo-index={i}
+                className="relative touch-none select-none"
+                onPointerDown={(e) => {
+                  dragIndex.current = i;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  if (dragIndex.current != null) {
+                    handlePhotoPointerMove(e.clientX, e.clientY);
+                  }
+                }}
+                onPointerUp={() => {
+                  dragIndex.current = null;
+                }}
+                onPointerCancel={() => {
+                  dragIndex.current = null;
+                }}
+              >
                 <img
-                  src={p.url}
+                  src={p.kind === "kept" ? p.url : p.preview}
                   alt={`작업 사진 ${i + 1}`}
-                  className="aspect-square w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
+                  draggable={false}
+                  className="pointer-events-none aspect-square w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
                 />
                 {i === 0 && (
                   <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">
@@ -241,30 +294,9 @@ export default function ProductForm({
                 )}
                 <button
                   type="button"
-                  onClick={() => removeKeptPhoto(p.path)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => removePhoto(i)}
                   aria-label={`사진 ${i + 1} 지우기`}
-                  className="absolute right-1 top-1 flex min-h-8 min-w-8 items-center justify-center rounded-full bg-black/60 text-sm text-white"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-            {newPhotos.map((p, i) => (
-              <div key={p.preview} className="relative">
-                <img
-                  src={p.preview}
-                  alt={`새 작업 사진 ${keptPhotos.length + i + 1}`}
-                  className="aspect-square w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
-                />
-                {keptPhotos.length + i === 0 && (
-                  <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">
-                    대표
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeNewPhoto(i)}
-                  aria-label={`새 사진 ${keptPhotos.length + i + 1} 지우기`}
                   className="absolute right-1 top-1 flex min-h-8 min-w-8 items-center justify-center rounded-full bg-black/60 text-sm text-white"
                 >
                   ✕
@@ -300,7 +332,7 @@ export default function ProductForm({
           )}
         </div>
         <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-          사진은 순서대로 보여지고, 첫 번째 사진이 목록의 대표 사진이 돼요.
+          사진을 끌어서 순서를 바꿀 수 있어요. 맨 앞 사진이 목록의 대표 사진이 돼요.
           상세 화면에서는 사진 사이에 한 줄씩 간격을 두고 보여줘요.
         </p>
       </div>

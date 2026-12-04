@@ -40,6 +40,16 @@ const updateProductSchema = z.object({
     .array(imageInputSchema)
     .max(MAX_PHOTOS_PER_PRODUCT)
     .optional(),
+  // 기존 사진과 새 사진을 섞은 최종 순서. keep은 기존 경로, newIndex는 newPhotos 순번.
+  photoSequence: z
+    .array(
+      z.union([
+        z.object({ keep: z.string().max(300) }),
+        z.object({ newIndex: z.number().int().min(0) }),
+      ]),
+    )
+    .max(MAX_PHOTOS_PER_PRODUCT)
+    .optional(),
   newPhoto: imageInputSchema.nullable().default(null),
   removePhoto: z.boolean().default(false),
   notes: z.string().trim().max(1000).default(""),
@@ -114,7 +124,30 @@ export async function PATCH(
     let newlyStored: ProductPhoto[] = [];
     let removedPaths: string[] = [];
     try {
-      if (
+      if (args.photoSequence !== undefined) {
+        const incoming = args.newPhotos ?? [];
+        if (args.photoSequence.length > MAX_PHOTOS_PER_PRODUCT) {
+          return jsonError(
+            `사진은 최대 ${MAX_PHOTOS_PER_PRODUCT}장까지 올릴 수 있어요.`,
+            400,
+          );
+        }
+        newlyStored = await storePhotos(db(), incoming);
+        const keepPaths = args.photoSequence.flatMap((item) =>
+          "keep" in item ? [item.keep] : [],
+        );
+        removedPaths = currentPhotos
+          .filter((p) => !keepPaths.includes(p.path))
+          .map((p) => p.path);
+        nextPhotos = args.photoSequence.flatMap((item) => {
+          if ("keep" in item) {
+            const found = currentPhotos.find((p) => p.path === item.keep);
+            return found ? [found] : [];
+          }
+          const stored = newlyStored[item.newIndex];
+          return stored ? [stored] : [];
+        });
+      } else if (
         args.keepPhotoPaths !== undefined ||
         args.newPhotos !== undefined
       ) {
