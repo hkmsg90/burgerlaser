@@ -30,7 +30,7 @@ export function parsePhotos(json: unknown): ProductPhoto[] {
 }
 
 // 품목 사진은 최대 6장까지.
-export const MAX_PHOTOS_PER_PRODUCT = 6;
+export const MAX_PHOTOS_PER_PRODUCT = 20;
 
 // --- 포트폴리오 계열 (하위 메뉴) ---
 // AK / AR / PISTOL / OPTICS / Others — 드라이브 포트폴리오 폴더와 같은 구분.
