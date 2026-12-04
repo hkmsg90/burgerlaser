@@ -6,6 +6,7 @@ import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
 import {
   db,
   deletePhotos,
+  costEntryTargetNo,
   listProductRows,
   renumberProducts,
   storePhotos,
@@ -100,29 +101,7 @@ export async function POST(req: NextRequest) {
       // 공임 비용이 입력된 새 품목은 같은 대구분에서 비용 입력된
       // 품목들 바로 뒤에 들어간다.
       if (targetNo == null && args.price != null) {
-        const { data: lastCost } = await db()
-          .from("products")
-          .select("sort_order")
-          .eq("platform", args.platform)
-          .neq("id", data.id)
-          .not("price", "is", null)
-          .order("sort_order", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (lastCost) {
-          targetNo = lastCost.sort_order + 1;
-        } else {
-          // 그 대구분에서 첫 비용 입력 품목이면 대구분 맨 앞에 들어간다.
-          const { data: firstOfPlatform } = await db()
-            .from("products")
-            .select("sort_order")
-            .eq("platform", args.platform)
-            .neq("id", data.id)
-            .order("sort_order", { ascending: true })
-            .limit(1)
-            .maybeSingle();
-          if (firstOfPlatform) targetNo = firstOfPlatform.sort_order;
-        }
+        targetNo = (await costEntryTargetNo(db(), args.platform, data.id)) ?? undefined;
       }
       if (targetNo == null) {
         const { data: lastOfPlatform } = await db()

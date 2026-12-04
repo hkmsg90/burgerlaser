@@ -185,3 +185,36 @@ export async function renumberProducts(
     );
   }
 }
+
+/**
+ * 공임 비용이 처음 입력된 품목이 들어갈 표시 번호.
+ * 대구분 블록 맨 앞부터 비용 입력된 품목이 차례로 쌓이도록
+ * (대구분 시작 번호 + 이미 비용 입력된 품목 수) 위치를 돌려준다.
+ * currentSortOrder가 있으면 그 품목이 빠지면서 생기는 한 칸 이동을 반영한다.
+ */
+export async function costEntryTargetNo(
+  db: SupabaseClient,
+  platform: string,
+  excludeId: number,
+  currentSortOrder?: number,
+): Promise<number | null> {
+  const { data: first } = await db
+    .from("products")
+    .select("sort_order")
+    .eq("platform", platform)
+    .neq("id", excludeId)
+    .order("sort_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (!first) return null;
+  const { count } = await db
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("platform", platform)
+    .neq("id", excludeId)
+    .not("price", "is", null);
+  const start =
+    first.sort_order -
+    (currentSortOrder != null && currentSortOrder < first.sort_order ? 1 : 0);
+  return start + (count ?? 0);
+}

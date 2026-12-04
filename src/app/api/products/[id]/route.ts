@@ -5,6 +5,7 @@ import { getMasterSession } from "@/lib/auth";
 import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
 import {
   db,
+  costEntryTargetNo,
   deletePhotos,
   renumberProducts,
   rowPhotos,
@@ -177,34 +178,9 @@ export async function PATCH(
       // 공임 비용을 처음 입력하면, 같은 대구분에서 이미 비용이 입력된
       // 품목들 바로 뒤 번호로 이동한다. (예: 비용 입력된 AR이 4번까지면 5번)
       if (!explicitNo && current.price == null && args.price != null) {
-        const { data: lastCost } = await db()
-          .from("products")
-          .select("sort_order")
-          .eq("platform", args.platform)
-          .neq("id", id)
-          .not("price", "is", null)
-          .order("sort_order", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (lastCost) {
-          targetNo =
-            lastCost.sort_order +
-            (current.sort_order < lastCost.sort_order ? 0 : 1);
-        } else {
-          const { data: firstOfPlatform } = await db()
-            .from("products")
-            .select("sort_order")
-            .eq("platform", args.platform)
-            .neq("id", id)
-            .order("sort_order", { ascending: true })
-            .limit(1)
-            .maybeSingle();
-          if (firstOfPlatform) {
-            targetNo =
-              firstOfPlatform.sort_order -
-              (current.sort_order < firstOfPlatform.sort_order ? 1 : 0);
-          }
-        }
+        targetNo =
+          (await costEntryTargetNo(db(), args.platform, id, current.sort_order)) ??
+          targetNo;
       }
       if (
         !explicitNo &&
