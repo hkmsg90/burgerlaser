@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** POST /api/products — 새 품목 등록 (운영자만). 표시 번호를 안 주면 맨 뒤에 붙는다. */
+/** POST /api/products — 새 품목 등록 (운영자만). 표시 번호를 안 주면 같은 대구분 맨 뒤에 붙는다. */
 export async function POST(req: NextRequest) {
   try {
     const master = await getMasterSession();
@@ -94,7 +94,21 @@ export async function POST(req: NextRequest) {
       if (error || !data) {
         throw new Error("품목 등록에 실패했어요. 다시 시도해 주세요.");
       }
-      await renumberProducts(db(), data.id, args.displayNo);
+      // 표시 번호를 안 주면 같은 대구분 블록의 맨 뒤에 끼워 넣어
+      // AR → AK → PISTOL → OPTICS → Others 순서가 유지되게 한다.
+      let targetNo = args.displayNo;
+      if (targetNo == null) {
+        const { data: lastOfPlatform } = await db()
+          .from("products")
+          .select("sort_order")
+          .eq("platform", args.platform)
+          .neq("id", data.id)
+          .order("sort_order", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lastOfPlatform) targetNo = lastOfPlatform.sort_order + 1;
+      }
+      await renumberProducts(db(), data.id, targetNo);
       const { data: fresh } = await db()
         .from("products")
         .select(

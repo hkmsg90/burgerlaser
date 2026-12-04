@@ -373,7 +373,7 @@ export default function ProductForm({
           value={displayNo}
           onChange={(e) => setDisplayNo(e.target.value)}
           inputMode="numeric"
-          placeholder={product ? "" : "비워 두면 맨 뒤 번호"}
+          placeholder={product ? "" : "비워 두면 대구분 맨 뒤 번호"}
           className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
         />
         <p className="mt-1 text-xs text-[var(--dim)]">
