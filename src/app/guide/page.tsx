@@ -283,21 +283,13 @@ export default async function GuidePage() {
           </p>
         </section>
 
-        {/* HDRO · BUR'K · CRK 로고 (누끼 + 페이지 오렌지색) */}
+        {/* HDRO · BUR'K · CRK 자매 사이트 로고 (누끼 + 페이지 오렌지색). 추후 각 로고에 링크 연결 예정 */}
         <div
           role="img"
           aria-label="HDRO Mechanical custom works, BUR'K Laser engraving works, CRK Cerakote coating works"
           className="mx-auto aspect-square w-full max-w-[7.2rem] bg-[var(--accent)] [mask-image:url(/guide/works-logos.png)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] [-webkit-mask-image:url(/guide/works-logos.png)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain]"
         />
 
-        <p className="text-center text-sm text-[var(--dim)]">
-          <Link
-            href="/"
-            className="font-semibold text-[var(--accent)] underline"
-          >
-            포트폴리오로 돌아가기
-          </Link>
-        </p>
       </main>
     </div>
   );
