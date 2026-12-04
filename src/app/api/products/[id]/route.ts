@@ -179,7 +179,7 @@ export async function PATCH(
       // 품목들 바로 뒤 번호로 이동한다. (예: 비용 입력된 AR이 4번까지면 5번)
       if (!explicitNo && current.price == null && args.price != null) {
         targetNo =
-          (await costEntryTargetNo(db(), args.platform, id, current.sort_order)) ??
+          (await costEntryTargetNo(db(), args.platform, id)) ??
           targetNo;
       }
       if (
