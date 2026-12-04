@@ -169,8 +169,29 @@ export async function PATCH(
       }
       // 빠진 사진 파일은 Storage에서도 지운다.
       await deletePhotos(db(), removedPaths).catch(() => undefined);
-      if (args.displayNo != null && args.displayNo !== current.sort_order) {
-        await renumberProducts(db(), id, args.displayNo);
+      // 대구분을 바꾸면(표시 번호를 따로 지정하지 않은 경우) 새 대구분
+      // 블록의 맨 끝 번호로 자동 이동한다.
+      let targetNo = args.displayNo;
+      if (
+        args.platform !== current.platform &&
+        (targetNo == null || targetNo === current.sort_order)
+      ) {
+        const { data: lastOfPlatform } = await db()
+          .from("products")
+          .select("sort_order")
+          .eq("platform", args.platform)
+          .neq("id", id)
+          .order("sort_order", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lastOfPlatform) {
+          targetNo =
+            lastOfPlatform.sort_order +
+            (current.sort_order < lastOfPlatform.sort_order ? 0 : 1);
+        }
+      }
+      if (targetNo != null && targetNo !== current.sort_order) {
+        await renumberProducts(db(), id, targetNo);
         const fresh = await findProduct(id);
         return jsonOk({
           product: toProductOut(fresh ?? data, { isMaster: true }),
