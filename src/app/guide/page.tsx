@@ -283,6 +283,13 @@ export default async function GuidePage() {
           </p>
         </section>
 
+        {/* HDRO · BUR'K · CRK 로고 (누끼 + 페이지 오렌지색) */}
+        <div
+          role="img"
+          aria-label="HDRO Mechanical custom works, BUR'K Laser engraving works, CRK Cerakote coating works"
+          className="mx-auto aspect-square w-full max-w-sm bg-[var(--accent)] [mask-image:url(/guide/works-logos.png)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] [-webkit-mask-image:url(/guide/works-logos.png)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain]"
+        />
+
         <p className="text-center text-sm text-[var(--dim)]">
           <Link
             href="/"
