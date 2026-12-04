@@ -55,7 +55,7 @@ export type Product = {
   photoUrls: string[];
   // Storage 안의 사진 경로들 (수정할 때 유지할 사진을 가리키는 데 쓴다).
   photoPaths: string[];
-  // 공임 비용(KRW). 관리자가 품목 등록·수정에서 입력한다.
+  // 공임 비용(파라과이). 관리자가 품목 등록·수정에서 입력한다.
   laborCost: number | null;
   // 표시 번호. 목록은 이 번호 순으로 1번부터 차례로 보인다.
   sortOrder: number;

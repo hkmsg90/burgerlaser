@@ -128,7 +128,7 @@ export default function ProductForm({
       laborCostValue != null &&
       (!Number.isSafeInteger(laborCostValue) || laborCostValue < 0)
     ) {
-      setFormError("공임 비용은 0 이상의 정수(KRW)로 입력해 주세요.");
+      setFormError("공임 비용은 0 이상의 정수(파라과이)로 입력해 주세요.");
       return;
     }
     const displayNoValue =
@@ -386,7 +386,7 @@ export default function ProductForm({
           htmlFor="pf-labor-cost"
           className="mb-1 block text-sm font-bold text-[var(--text)]"
         >
-          공임 비용 (KRW)
+          공임 비용 (파라과이)
         </label>
         <input
           id="pf-labor-cost"

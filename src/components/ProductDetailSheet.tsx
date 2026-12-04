@@ -97,7 +97,7 @@ export default function ProductDetailSheet({
             <p className="text-sm font-semibold text-[var(--text)]">
               공임 비용 :{" "}
               {product.laborCost != null
-                ? `${product.laborCost.toLocaleString("ko-KR")} KRW`
+                ? `${product.laborCost.toLocaleString("ko-KR")} 파라과이`
                 : "상담 후 안내"}
             </p>
           </div>
