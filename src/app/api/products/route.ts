@@ -7,6 +7,7 @@ import {
   db,
   deletePhotos,
   listProductRows,
+  renumberProducts,
   storePhotos,
   toProductOut,
 } from "@/lib/products";
@@ -30,9 +31,11 @@ const createProductSchema = z.object({
   photos: z.array(imageInputSchema).max(MAX_PHOTOS_PER_PRODUCT).default([]),
   photo: imageInputSchema.nullable().default(null),
   notes: z.string().trim().max(1000).default(""),
+  // 표시 번호를 지정하면 그 위치에 끼워 넣고 나머지는 밀린다.
+  displayNo: z.number().int().min(1).max(100000).optional(),
 });
 
-/** GET /api/products — 등록된 품목 목록 (최신순). 숨김 품목은 운영자만. */
+/** GET /api/products — 등록된 품목 목록 (표시 번호순). 숨김 품목은 운영자만. */
 export async function GET(req: NextRequest) {
   try {
     const master = await getMasterSession();
@@ -49,7 +52,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** POST /api/products — 새 품목 등록 (운영자만). 등록 즉시 목록 최상단에 올라간다. */
+/** POST /api/products — 새 품목 등록 (운영자만). 표시 번호를 안 주면 맨 뒤에 붙는다. */
 export async function POST(req: NextRequest) {
   try {
     const master = await getMasterSession();
@@ -81,17 +84,26 @@ export async function POST(req: NextRequest) {
           photo_mime: stored[0]?.mime ?? null,
           photos: stored,
           notes: args.notes,
+          sort_order: 1000000000,
           status: "판매중",
         })
         .select(
-          "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, status, created_at",
+          "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, sort_order, status, created_at",
         )
         .single();
       if (error || !data) {
         throw new Error("품목 등록에 실패했어요. 다시 시도해 주세요.");
       }
+      await renumberProducts(db(), data.id, args.displayNo);
+      const { data: fresh } = await db()
+        .from("products")
+        .select(
+          "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, sort_order, status, created_at",
+        )
+        .eq("id", data.id)
+        .single();
       return NextResponse.json(
-        { product: toProductOut(data, { isMaster: true }) },
+        { product: toProductOut(fresh ?? data, { isMaster: true }) },
         { status: 201 },
       );
     } catch (error) {

@@ -44,7 +44,7 @@ export function buildInquiryText(
     "[각인 의뢰 요청]",
     "포트폴리오에서 이 작업을 보고 연락드려요.",
     `작업: ${product.name}${product.category ? ` (${product.category})` : ""}`,
-    `항목 번호: #${product.id}`,
+    `항목 번호: #${product.sortOrder}`,
     `링크: ${itemDeepLink(product.id)}`,
   ];
   const serial = (serialRequest ?? "").trim();

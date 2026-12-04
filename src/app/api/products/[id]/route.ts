@@ -6,6 +6,7 @@ import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
 import {
   db,
   deletePhotos,
+  renumberProducts,
   rowPhotos,
   storePhoto,
   storePhotos,
@@ -41,11 +42,13 @@ const updateProductSchema = z.object({
   newPhoto: imageInputSchema.nullable().default(null),
   removePhoto: z.boolean().default(false),
   notes: z.string().trim().max(1000).default(""),
+  // 표시 번호를 바꾸면 그 위치로 이동하고 나머지는 한 칸씩 밀린다.
+  displayNo: z.number().int().min(1).max(100000).optional(),
   status: productStatusSchema,
 });
 
 const SELECT_COLS =
-  "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, status, created_at";
+  "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, sort_order, status, created_at";
 
 async function findProduct(id: number): Promise<ProductRow | null> {
   const { data } = await db()
@@ -166,6 +169,13 @@ export async function PATCH(
       }
       // 빠진 사진 파일은 Storage에서도 지운다.
       await deletePhotos(db(), removedPaths).catch(() => undefined);
+      if (args.displayNo != null && args.displayNo !== current.sort_order) {
+        await renumberProducts(db(), id, args.displayNo);
+        const fresh = await findProduct(id);
+        return jsonOk({
+          product: toProductOut(fresh ?? data, { isMaster: true }),
+        });
+      }
       return jsonOk({ product: toProductOut(data, { isMaster: true }) });
     } catch (error) {
       // 수정이 실패하면 이번에 새로 올린 사진은 지워서 고아가 남지 않게 한다.
@@ -204,6 +214,8 @@ export async function DELETE(
     );
     const { error } = await db().from("products").delete().eq("id", id);
     if (error) throw new Error("품목 삭제에 실패했어요. 다시 시도해 주세요.");
+    // 삭제된 자리만큼 뒤 번호들을 당겨 빈틈을 없앤다.
+    await renumberProducts(db()).catch(() => undefined);
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (error) {
     return handleRouteError(error);

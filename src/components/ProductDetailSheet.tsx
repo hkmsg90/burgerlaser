@@ -72,7 +72,7 @@ export default function ProductDetailSheet({
               </h2>
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[var(--dim)]">
                 <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-xs font-bold text-[var(--text)]">
-                  #{product.id}
+                  #{product.sortOrder}
                 </span>
                 {product.category && <span>{product.category}</span>}
               </p>

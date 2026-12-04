@@ -37,7 +37,7 @@ export const MAX_PHOTOS_PER_PRODUCT = 20;
 // category는 브랜드(예: KAC, Daniel Defense)이고, platform은 계열이다.
 export const platformSchema = z.enum(["AK", "AR", "PISTOL", "OPTICS", "Others"]);
 export type Platform = z.infer<typeof platformSchema>;
-export const PLATFORMS: Platform[] = ["AK", "AR", "PISTOL", "OPTICS", "Others"];
+export const PLATFORMS: Platform[] = ["AR", "AK", "PISTOL", "OPTICS", "Others"];
 
 // --- 포트폴리오 품목 (화면에 내보내는 형태) ---
 export const productStatusSchema = z.enum(["판매중", "숨김"]);
@@ -57,6 +57,8 @@ export type Product = {
   photoPaths: string[];
   // 공임 비용(KRW). 관리자가 품목 등록·수정에서 입력한다.
   laborCost: number | null;
+  // 표시 번호. 목록은 이 번호 순으로 1번부터 차례로 보인다.
+  sortOrder: number;
   notes: string;
   status: ProductStatus;
   createdAt: string;

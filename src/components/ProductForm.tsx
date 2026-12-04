@@ -69,6 +69,9 @@ export default function ProductForm({
   const [laborCost, setLaborCost] = useState(
     product?.laborCost != null ? String(product.laborCost) : "",
   );
+  const [displayNo, setDisplayNo] = useState(
+    product ? String(product.sortOrder) : "",
+  );
   // 유지할 기존 사진 (Storage 경로 + 보여줄 URL, 순서대로).
   const [keptPhotos, setKeptPhotos] = useState<
     { path: string; url: string }[]
@@ -128,6 +131,15 @@ export default function ProductForm({
       setFormError("공임 비용은 0 이상의 정수(KRW)로 입력해 주세요.");
       return;
     }
+    const displayNoValue =
+      displayNo.trim() === "" ? undefined : Number(displayNo.trim());
+    if (
+      displayNoValue != null &&
+      (!Number.isSafeInteger(displayNoValue) || displayNoValue < 1)
+    ) {
+      setFormError("표시 번호는 1 이상의 정수로 입력해 주세요.");
+      return;
+    }
     setFormError("");
     setSaving(true);
     try {
@@ -144,6 +156,7 @@ export default function ProductForm({
             keepPhotoPaths: keptPhotos.map((p) => p.path),
             newPhotos: newPhotos.map((p) => p.payload),
             notes: notes.trim(),
+            displayNo: displayNoValue,
             status,
           }),
         });
@@ -159,6 +172,7 @@ export default function ProductForm({
             description: description.trim(),
             photos: newPhotos.map((p) => p.payload),
             notes: notes.trim(),
+            displayNo: displayNoValue,
           }),
         });
       }
@@ -344,6 +358,26 @@ export default function ProductForm({
         </select>
         <p className="mt-1 text-xs text-[var(--dim)]">
           포트폴리오 대구분 메뉴에서 이 구분으로 보여져요.
+        </p>
+      </div>
+
+      <div>
+        <label
+          htmlFor="pf-display-no"
+          className="mb-1 block text-sm font-bold text-[var(--text)]"
+        >
+          표시 번호
+        </label>
+        <input
+          id="pf-display-no"
+          value={displayNo}
+          onChange={(e) => setDisplayNo(e.target.value)}
+          inputMode="numeric"
+          placeholder={product ? "" : "비워 두면 맨 뒤 번호"}
+          className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
+        />
+        <p className="mt-1 text-xs text-[var(--dim)]">
+          목록에서 이 번호 위치로 이동하고, 나머지는 한 칸씩 밀려요.
         </p>
       </div>
 

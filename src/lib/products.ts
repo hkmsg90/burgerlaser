@@ -22,6 +22,7 @@ export type ProductRow = {
   photo_mime: string | null;
   photos: unknown;
   notes: string;
+  sort_order: number;
   status: "판매중" | "숨김";
   created_at: string;
 };
@@ -58,6 +59,7 @@ export function toProductOut(
     photoUrls,
     photoPaths: photos.map((p) => p.path),
     laborCost: row.price,
+    sortOrder: row.sort_order,
     // 작업 메모는 손님에게 보이지 않는다.
     notes: opts.isMaster ? row.notes : "",
     status: row.status,
@@ -72,9 +74,10 @@ export async function listProductRows(
   let query = db
     .from("products")
     .select(
-      "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, status, created_at",
+      "id, name, category, platform, price, description, photo_path, photo_mime, photos, notes, sort_order, status, created_at",
     )
-    .order("id", { ascending: false });
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
   if (!opts.includeHidden) {
     query = query.eq("status", "판매중");
   }
@@ -139,4 +142,46 @@ export async function deletePhotos(
 
 export function db(): SupabaseClient {
   return getSupabaseAdmin();
+}
+
+/**
+ * 표시 번호를 1부터 빈틈없이 다시 매긴다.
+ * moveId를 주면 그 품목을 targetNo 위치로 옮기고 나머지는 한 칸씩 밀린다.
+ */
+export async function renumberProducts(
+  db: SupabaseClient,
+  moveId?: number,
+  targetNo?: number,
+): Promise<void> {
+  const { data, error } = await db
+    .from("products")
+    .select("id, sort_order")
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error("표시 번호를 정리하지 못했어요.");
+  const rows = (data ?? []) as { id: number; sort_order: number }[];
+  const ids = rows.map((r) => r.id);
+  if (moveId != null && targetNo != null) {
+    const from = ids.indexOf(moveId);
+    if (from >= 0) {
+      ids.splice(from, 1);
+      const to = Math.min(Math.max(targetNo - 1, 0), ids.length);
+      ids.splice(to, 0, moveId);
+    }
+  }
+  const current = new Map(rows.map((r) => [r.id, r.sort_order]));
+  const updates = ids
+    .map((id, i) => ({ id, sort_order: i + 1 }))
+    .filter((u) => current.get(u.id) !== u.sort_order);
+  for (let i = 0; i < updates.length; i += 50) {
+    await Promise.all(
+      updates.slice(i, i + 50).map(async (u) => {
+        const { error: e } = await db
+          .from("products")
+          .update({ sort_order: u.sort_order })
+          .eq("id", u.id);
+        if (e) throw new Error("표시 번호를 정리하지 못했어요.");
+      }),
+    );
+  }
 }

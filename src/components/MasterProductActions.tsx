@@ -35,7 +35,7 @@ export default function MasterProductActions({
     return (
       <div className="mt-2 rounded-[var(--radius)] border border-red-600/50 p-3">
         <p className="text-sm font-semibold text-[var(--text)]">
-          #{product.id} {product.name} 품목을 삭제할까요?
+          #{product.sortOrder} {product.name} 품목을 삭제할까요?
         </p>
         <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
           사진도 함께 삭제되고 되돌릴 수 없어요.

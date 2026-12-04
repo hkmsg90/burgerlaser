@@ -51,7 +51,7 @@ export default function ProductCard({
             {product.name}
           </h2>
           <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-xs font-bold text-[var(--text)]">
-            #{product.id}
+            #{product.sortOrder}
           </span>
           {product.category && (
             <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-xs font-semibold text-[var(--dim)]">
