@@ -64,6 +64,18 @@ export type Product = {
   createdAt: string;
 };
 
+// 목록 화면용 슬림 형태. 상세(사진 전체·설명·공임 비용)는 열 때 따로 받아온다.
+export type ProductListItem = {
+  id: number;
+  name: string;
+  category: string;
+  platform: Platform;
+  description: string;
+  photoUrl: string | null;
+  sortOrder: number;
+  status: ProductStatus;
+};
+
 // --- 손님 계정 (화면에 내보내는 형태) ---
 export type Customer = {
   id: number;

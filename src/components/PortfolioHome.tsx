@@ -10,7 +10,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseItemHash } from "@/lib/inquiry";
-import type { Customer, Platform, Product } from "@/lib/types";
+import type {
+  Customer,
+  Platform,
+  Product,
+  ProductListItem,
+} from "@/lib/types";
 import { PLATFORMS } from "@/lib/types";
 import ProductCard from "./ProductCard";
 import ProductDetailSheet from "./ProductDetailSheet";
@@ -27,7 +32,7 @@ export default function PortfolioHome({
   customer,
   initialTab = "products",
 }: {
-  initialProducts: Product[];
+  initialProducts: ProductListItem[];
   isMaster: boolean;
   customer: Customer | null;
   initialTab?: Tab;
@@ -36,11 +41,14 @@ export default function PortfolioHome({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [editing, setEditing] = useState<Product | null>(null);
   const [viewing, setViewing] = useState<Product | null>(null);
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] =
+    useState<ProductListItem[]>(initialProducts);
   // 포트폴리오 하위 메뉴: 계열 선택. "전체"면 모든 계열을 보여준다.
   const [platformFilter, setPlatformFilter] =
     useState<PlatformFilter>("전체");
   const [brandFilter, setBrandFilter] = useState("전체 브랜드");
+  // 카드가 수백 개라 처음엔 일부만 그리고, 더 보기로 늘린다.
+  const [visibleCount, setVisibleCount] = useState(60);
 
   const platformProducts =
     platformFilter === "전체"
@@ -66,6 +74,10 @@ export default function PortfolioHome({
       : products.filter((p) => p.platform === value).length;
 
   useEffect(() => {
+    setVisibleCount(60);
+  }, [platformFilter, brandFilter]);
+
+  useEffect(() => {
     if (
       brandFilter !== "전체 브랜드" &&
       !brandOptions.some(([brand]) => brand === brandFilter)
@@ -86,7 +98,7 @@ export default function PortfolioHome({
     const target = products.find((p) => p.id === id);
     if (target) {
       setTab("products");
-      setViewing(target);
+      openProduct(target);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products]);
@@ -98,25 +110,63 @@ export default function PortfolioHome({
       const target = products.find((p) => p.id === id);
       if (target) {
         setTab("products");
-        setViewing(target);
+        openProduct(target);
       }
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [products]);
 
-  const openProduct = useCallback((product: Product) => {
-    setViewing(product);
-    try {
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}#item-${product.id}`,
-      );
-    } catch {
-      // ignore
-    }
-  }, []);
+  // 상세 데이터(사진 전체·설명·공임 비용)는 열 때 따로 받아온다.
+  const fetchDetail = useCallback(
+    async (id: number): Promise<Product | null> => {
+      try {
+        const res = await fetch(`/api/products/${id}`);
+        if (!res.ok) return null;
+        const data = (await res.json()) as { product?: Product };
+        return data.product ?? null;
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
+
+  const openProduct = useCallback(
+    (item: ProductListItem) => {
+      // 대표 사진으로 먼저 열고, 상세 데이터가 오면 교체한다.
+      setViewing({
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        platform: item.platform,
+        description: item.description,
+        photoUrl: item.photoUrl,
+        photoUrls: item.photoUrl ? [item.photoUrl] : [],
+        photoPaths: [],
+        laborCost: null,
+        sortOrder: item.sortOrder,
+        notes: "",
+        status: item.status,
+        createdAt: "",
+      });
+      void fetchDetail(item.id).then((full) => {
+        if (full) {
+          setViewing((prev) => (prev?.id === full.id ? full : prev));
+        }
+      });
+      try {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}#item-${item.id}`,
+        );
+      } catch {
+        // ignore
+      }
+    },
+    [fetchDetail],
+  );
 
   const closeProduct = useCallback(() => {
     setViewing(null);
@@ -131,13 +181,25 @@ export default function PortfolioHome({
     }
   }, []);
 
-  const goRegister = useCallback((product: Product | null) => {
-    setEditing(product);
-    setTab("register");
-  }, []);
+  const goRegister = useCallback(
+    (item: ProductListItem | null) => {
+      if (!item) {
+        setEditing(null);
+        setTab("register");
+        return;
+      }
+      void fetchDetail(item.id).then((full) => {
+        if (full) {
+          setEditing(full);
+          setTab("register");
+        }
+      });
+    },
+    [fetchDetail],
+  );
 
   const handleDeleteProduct = useCallback(
-    async (product: Product) => {
+    async (product: ProductListItem) => {
       const res = await fetch(`/api/products/${product.id}`, {
         method: "DELETE",
       });
@@ -298,8 +360,9 @@ export default function PortfolioHome({
               </div>
             )}
             {visibleProducts.length > 0 && (
+              <>
               <div className="grid gap-4 sm:grid-cols-2">
-                {visibleProducts.map((p) => (
+                {visibleProducts.slice(0, visibleCount).map((p) => (
                   <ProductCard
                     key={p.id}
                     product={p}
@@ -310,6 +373,16 @@ export default function PortfolioHome({
                   />
                 ))}
               </div>
+              {visibleProducts.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + 120)}
+                  className="mt-6 min-h-12 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-bold text-[var(--text)]"
+                >
+                  더 보기 ({visibleCount} / {visibleProducts.length})
+                </button>
+              )}
+              </>
             )}
           </section>
         )}

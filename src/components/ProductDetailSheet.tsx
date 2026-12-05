@@ -9,7 +9,7 @@ import {
   copyInquiryAndOpenKakao,
   KAKAO_OPEN_CHAT_URL,
 } from "@/lib/inquiry";
-import type { Customer, Product } from "@/lib/types";
+import type { Customer, Product, ProductListItem } from "@/lib/types";
 import MasterProductActions from "./MasterProductActions";
 
 export default function ProductDetailSheet({
@@ -24,8 +24,8 @@ export default function ProductDetailSheet({
   customer: Customer | null;
   isMaster: boolean;
   onClose: () => void;
-  onEdit: (product: Product) => void;
-  onDelete: (product: Product) => Promise<void>;
+  onEdit: (product: ProductListItem) => void;
+  onDelete: (product: ProductListItem) => Promise<void>;
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);

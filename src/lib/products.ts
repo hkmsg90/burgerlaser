@@ -1,5 +1,6 @@
 // 포트폴리오 품목 DB 접근 (API 라우트 공용).
 import { randomUUID } from "node:crypto";
+import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRODUCTS_BUCKET, getSupabaseAdmin, productPhotoUrl } from "./supabase";
 import {
@@ -8,6 +9,7 @@ import {
   type ImagePayload,
   type Platform,
   type Product,
+  type ProductListItem,
   type ProductPhoto,
 } from "./types";
 
@@ -66,6 +68,33 @@ export function toProductOut(
     createdAt: row.created_at,
   };
 }
+
+export function toProductListItem(row: ProductRow): ProductListItem {
+  const photos = rowPhotos(row);
+  const platformParsed = platformSchema.safeParse(row.platform);
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    platform: (platformParsed.success
+      ? platformParsed.data
+      : "AR") as Platform,
+    description: row.description,
+    photoUrl: photos[0] ? productPhotoUrl(photos[0].path) : null,
+    sortOrder: row.sort_order,
+    status: row.status,
+  };
+}
+
+// 손님용 공개 목록은 캐시한다. 품목이 바뀌면 revalidateTag("products")로 비운다.
+export const listPublicProductItems = unstable_cache(
+  async (): Promise<ProductListItem[]> => {
+    const rows = await listProductRows(db(), { includeHidden: false });
+    return rows.map(toProductListItem);
+  },
+  ["public-product-items"],
+  { tags: ["products"], revalidate: 3600 },
+);
 
 export async function listProductRows(
   db: SupabaseClient,

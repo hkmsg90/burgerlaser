@@ -2,11 +2,18 @@
 // - 품목 목록 + 로그인 상태(운영자·손님)를 서버에서 읽어 클라이언트 홈에 넘긴다.
 // - 품목이 없으면 빈 목록을 그대로 보여준다 (예시 품목은 seed 스크립트로 1번만 넣는다).
 import { getCustomerSession, getMasterSession } from "@/lib/auth";
-import { listProductRows, toProductOut, db } from "@/lib/products";
-import type { Product } from "@/lib/types";
+import {
+  listProductRows,
+  listPublicProductItems,
+  toProductListItem,
+  db,
+} from "@/lib/products";
+import type { ProductListItem } from "@/lib/types";
 import PortfolioHome from "@/components/PortfolioHome";
 
 export const dynamic = "force-dynamic";
+// DB(Supabase 싱가포르)와 같은 리전에서 실행해 왕복 지연을 줄인다.
+export const preferredRegion = "sin1";
 
 export default async function HomePage({
   searchParams,
@@ -17,12 +24,13 @@ export default async function HomePage({
     getMasterSession(),
     getCustomerSession(),
   ]);
-  let products: Product[] = [];
+  let products: ProductListItem[] = [];
   try {
-    const rows = await listProductRows(db(), {
-      includeHidden: !!master,
-    });
-    products = rows.map((row) => toProductOut(row, { isMaster: !!master }));
+    products = master
+      ? (await listProductRows(db(), { includeHidden: true })).map(
+          toProductListItem,
+        )
+      : await listPublicProductItems();
   } catch {
     // DB/환경변수 문제면 빈 목록으로 렌더링한다. (API가 에러를 안내한다)
     products = [];

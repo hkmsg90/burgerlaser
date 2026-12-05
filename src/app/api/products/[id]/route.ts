@@ -1,5 +1,6 @@
 // 포트폴리오 품목 1건 조회·수정·삭제
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getMasterSession } from "@/lib/auth";
 import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 const updateProductSchema = z.object({
   name: z.string().trim().min(1, "품목명을 입력해 주세요.").max(120),
@@ -242,6 +244,7 @@ export async function PATCH(
           product: toProductOut(fresh ?? data, { isMaster: true }),
         });
       }
+      revalidateTag("products");
       return jsonOk({ product: toProductOut(data, { isMaster: true }) });
     } catch (error) {
       // 수정이 실패하면 이번에 새로 올린 사진은 지워서 고아가 남지 않게 한다.
@@ -282,6 +285,7 @@ export async function DELETE(
     if (error) throw new Error("품목 삭제에 실패했어요. 다시 시도해 주세요.");
     // 삭제된 자리만큼 뒤 번호들을 당겨 빈틈을 없앤다.
     await renumberProducts(db()).catch(() => undefined);
+    revalidateTag("products");
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (error) {
     return handleRouteError(error);

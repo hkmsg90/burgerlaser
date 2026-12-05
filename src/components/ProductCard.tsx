@@ -2,7 +2,7 @@
 // 총번 선택, 공임 비용 확인과 의뢰문 복사는 상세 화면에서만 한다.
 "use client";
 
-import type { Product } from "@/lib/types";
+import type { ProductListItem } from "@/lib/types";
 import MasterProductActions from "./MasterProductActions";
 
 export default function ProductCard({
@@ -12,11 +12,11 @@ export default function ProductCard({
   onEdit,
   onDelete,
 }: {
-  product: Product;
+  product: ProductListItem;
   isMaster: boolean;
-  onView: (product: Product) => void;
-  onEdit: (product: Product) => void;
-  onDelete: (product: Product) => Promise<void>;
+  onView: (product: ProductListItem) => void;
+  onEdit: (product: ProductListItem) => void;
+  onDelete: (product: ProductListItem) => Promise<void>;
 }) {
   const hidden = product.status === "숨김";
 

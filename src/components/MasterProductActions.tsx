@@ -3,7 +3,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Product } from "@/lib/types";
+import type { ProductListItem } from "@/lib/types";
 
 export default function MasterProductActions({
   product,
@@ -11,9 +11,9 @@ export default function MasterProductActions({
   onDelete,
   layout = "card",
 }: {
-  product: Product;
-  onEdit: (product: Product) => void;
-  onDelete: (product: Product) => Promise<void>;
+  product: ProductListItem;
+  onEdit: (product: ProductListItem) => void;
+  onDelete: (product: ProductListItem) => Promise<void>;
   layout?: "card" | "detail";
 }) {
   const [confirming, setConfirming] = useState(false);

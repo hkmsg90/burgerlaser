@@ -1,5 +1,6 @@
 // 포트폴리오 품목 목록 조회 + 등록
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getMasterSession } from "@/lib/auth";
 import { handleRouteError, jsonError, jsonOk } from "@/lib/http";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 const createProductSchema = z.object({
   name: z.string().trim().min(1, "품목명을 입력해 주세요.").max(120),
@@ -122,6 +124,7 @@ export async function POST(req: NextRequest) {
         )
         .eq("id", data.id)
         .single();
+      revalidateTag("products");
       return NextResponse.json(
         { product: toProductOut(fresh ?? data, { isMaster: true }) },
         { status: 201 },
