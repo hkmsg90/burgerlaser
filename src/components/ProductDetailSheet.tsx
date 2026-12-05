@@ -3,7 +3,7 @@
 // 사이트 안에서 주문·결제는 받지 않는다.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   buildInquiryText,
   copyInquiryAndOpenKakao,
@@ -33,6 +33,22 @@ export default function ProductDetailSheet({
   const [serial, setSerial] = useState("");
   const inquiry = buildInquiryText(product, customer, serial);
 
+  // 팝업이 열려 있는 동안 배경 페이지 스크롤을 잠근다.
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
+    };
+  }, []);
+
   const handleCopyAndOpen = () => {
     void copyInquiryAndOpenKakao(inquiry).then((ok) => {
       setCopied(ok);
@@ -47,7 +63,7 @@ export default function ProductDetailSheet({
       aria-modal="true"
       aria-label={`${product.name} 상세`}
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--surface)] pb-8 sm:rounded-2xl">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl bg-[var(--surface)] pb-8 sm:rounded-2xl">
         {product.photoUrls.length > 0 ? (
           <div className="space-y-6">
             {product.photoUrls.map((url, i) => (
