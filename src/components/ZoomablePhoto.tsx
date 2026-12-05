@@ -24,6 +24,7 @@ export default function ZoomablePhoto({
     startMid: { x: number; y: number };
   } | null>(null);
   const lastTap = useRef(0);
+  const lastY = useRef<number | null>(null);
 
   const clampScale = (v: number) => Math.min(4, Math.max(1, v));
 
@@ -99,6 +100,16 @@ export default function ZoomablePhoto({
           next,
         ),
       );
+    } else if (pts.length === 1 && scale === 1) {
+      // 확대 전에는 사진 위에서 끌어도 팝업이 스크롤되게 한다.
+      if (lastY.current != null) {
+        let el: HTMLElement | null = boxRef.current?.parentElement ?? null;
+        while (el && el.scrollHeight <= el.clientHeight) {
+          el = el.parentElement;
+        }
+        if (el) el.scrollTop -= e.clientY - lastY.current;
+      }
+      lastY.current = e.clientY;
     } else if (pts.length === 1 && scale > 1) {
       setOffset(
         clampOffset(
@@ -114,6 +125,7 @@ export default function ZoomablePhoto({
     pointers.current.delete(e.pointerId);
     if (pointers.current.size === 0) {
       gesture.current = null;
+      lastY.current = null;
       // 손을 떼면 원위치로 돌아간다.
       setScale(1);
       setOffset({ x: 0, y: 0 });
