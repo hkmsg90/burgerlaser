@@ -11,6 +11,7 @@ import {
 } from "@/lib/inquiry";
 import type { Customer, Product, ProductListItem } from "@/lib/types";
 import MasterProductActions from "./MasterProductActions";
+import ZoomablePhoto from "./ZoomablePhoto";
 
 export default function ProductDetailSheet({
   product,
@@ -67,11 +68,10 @@ export default function ProductDetailSheet({
         {product.photoUrls.length > 0 ? (
           <div className="space-y-6">
             {product.photoUrls.map((url, i) => (
-              <img
+              <ZoomablePhoto
                 key={url}
                 src={url}
                 alt={`${product.name} 작업 사진 ${i + 1}`}
-                className="aspect-[4/3] w-full object-cover"
               />
             ))}
           </div>

@@ -31,6 +31,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // 사이트 전체 핀치줌 잠금. 상세 팝업 사진만 자체 줌을 허용한다.
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
 };
 
