@@ -82,8 +82,10 @@ export async function GET(
     if (!Number.isSafeInteger(id) || id <= 0) {
       return jsonError("품목을 찾을 수 없어요.", 404);
     }
-    const master = await getMasterSession();
-    const row = await findProduct(id);
+    const [master, row] = await Promise.all([
+      getMasterSession(),
+      findProduct(id),
+    ]);
     if (!row) return jsonError("품목을 찾을 수 없어요.", 404);
     if (row.status !== "판매중" && !master) {
       return jsonError("품목을 찾을 수 없어요.", 404);
