@@ -310,7 +310,7 @@ export default function ProductForm({
             <>
               <label
                 htmlFor="pf-photo"
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]"
+                className="btn-feedback inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]"
               >
                 사진 추가
               </label>
