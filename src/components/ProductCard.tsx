@@ -2,6 +2,8 @@
 // 총번 선택, 공임 비용 확인과 의뢰문 복사는 상세 화면에서만 한다.
 "use client";
 
+import Image from "next/image";
+
 import type { ProductListItem } from "@/lib/types";
 import MasterProductActions from "./MasterProductActions";
 
@@ -33,9 +35,12 @@ export default function ProductCard({
         className="block w-full text-left"
       >
         {product.photoUrl ? (
-          <img
+          <Image
             src={product.photoUrl}
             alt={`${product.name} 작업 사진`}
+            width={800}
+            height={600}
+            quality={75}
             className="aspect-[4/3] w-full object-cover"
             loading="lazy"
           />
