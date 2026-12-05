@@ -15,7 +15,7 @@ export default function SiteHeader({
   onSelectTab,
   children,
 }: {
-  active: "portfolio" | "guide";
+  active: "portfolio" | "guide" | "none";
   isMaster: boolean;
   customer: Customer | null;
   tab?: HeaderTab;

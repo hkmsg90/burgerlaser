@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMasterSession, masterAccountExists } from "@/lib/auth";
 import MasterAuthForm from "@/components/MasterAuthForm";
+import SiteHeader from "@/components/SiteHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function MasterPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <SiteHeader active="none" isMaster={false} customer={null} />
       <main className="mx-auto max-w-lg px-4 pb-10 pt-8">
         <h1 className="mb-1 text-xl font-black text-[var(--text)]">
           운영자 로그인

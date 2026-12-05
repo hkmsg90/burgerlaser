@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCustomerSession } from "@/lib/auth";
+import { getCustomerSession, getMasterSession } from "@/lib/auth";
+import SiteHeader from "@/components/SiteHeader";
 import CustomerAuthForm from "@/components/CustomerAuthForm";
 
 export const dynamic = "force-dynamic";
@@ -13,13 +14,17 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ mode?: string }>;
 }) {
-  const customer = await getCustomerSession();
+  const [customer, master] = await Promise.all([
+    getCustomerSession(),
+    getMasterSession(),
+  ]);
   if (customer) redirect("/");
 
   const mode = (await searchParams).mode === "signup" ? "signup" : "login";
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <SiteHeader active="none" isMaster={!!master} customer={customer} />
       <main className="mx-auto max-w-lg px-4 pb-10 pt-8">
         <h1 className="mb-1 text-xl font-black text-[var(--text)]">
           {mode === "signup" ? "회원가입" : "로그인"}
