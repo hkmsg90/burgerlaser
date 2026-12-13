@@ -90,6 +90,11 @@ export default function SiteHeader({
           <Link href="/guide" className={menuClass(active === "guide")}>
             공임 안내
           </Link>
+          {isMaster && (
+            <Link href="/master" className={menuClass(false)}>
+              운영자
+            </Link>
+          )}
           {customer && (
             <Link href="/my" className={menuClass(false)}>
               내 정보
