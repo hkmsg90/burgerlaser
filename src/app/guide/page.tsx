@@ -170,6 +170,36 @@ export default async function GuidePage() {
             제품에 같은 세팅으로 각인해도 개체마다 결과가 다를 수 있습니다.
             플라스틱 각인은 이 편차를 감수하시는 경우에만 신청해 주세요.
           </p>
+          <figure className="mb-4">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <img
+                  src="/guide/plastic-apc-good.jpg"
+                  alt="플라스틱 각인 성공 예시 — B&T APC 리시버에 선명하게 박힌 각인"
+                  className="w-full rounded-[var(--radius)]"
+                />
+                <figcaption className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+                  성공 예시 — 선명하게 박힌 경우
+                </figcaption>
+              </div>
+              <div>
+                <img
+                  src="/guide/plastic-apc-bad.jpg"
+                  alt="플라스틱 각인 실패 예시 — 동일한 B&T APC 리시버 동일 위치 각인이 녹아 굵고 번지게 나온 경우"
+                  className="w-full rounded-[var(--radius)]"
+                />
+                <figcaption className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+                  실패 예시 — 동일 총기, 동일 위치인데 녹아 굵고 번지게 나온
+                  경우
+                </figcaption>
+              </div>
+            </div>
+            <figcaption className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+              위 두 사진은 동일한 총기의 동일 위치에 같은 작업으로 각인한
+              결과입니다. 하나는 성공, 하나는 실패로, 플라스틱은 같은
+              작업에도 결과물이 다를 수밖에 없습니다.
+            </figcaption>
+          </figure>
           <ul className="list-disc space-y-3 pl-5 text-sm leading-relaxed text-[var(--text)]">
             <li>
               <strong>같은 제품이라도 결과가 다를 수 있습니다.</strong> 같은
